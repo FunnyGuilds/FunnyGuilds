@@ -14,7 +14,7 @@ import net.dzikoysk.funnycommands.stereotypes.FunnyComponent;
 import net.dzikoysk.funnyguilds.FunnyGuilds;
 import net.dzikoysk.funnyguilds.config.sections.HeartConfiguration;
 import net.dzikoysk.funnyguilds.config.sections.items.GuildItemSet;
-import net.dzikoysk.funnyguilds.config.sections.items.ItemsConfiguration;
+import net.dzikoysk.funnyguilds.config.sections.items.ItemsSnapshot;
 import net.dzikoysk.funnyguilds.data.tasks.DatabaseDeleteGuildAsyncTask;
 import net.dzikoysk.funnyguilds.data.tasks.DatabaseUpdateGuildAsyncTask;
 import net.dzikoysk.funnyguilds.event.FunnyEvent.EventCause;
@@ -121,9 +121,9 @@ public final class CreateCommand extends AbstractFunnyCommand {
                     config -> config.createSpawn, Replacement.string("{DISTANCE}", distance));
         }
 
-        ItemsConfiguration items = this.itemsConfiguration.snapshot();
+        ItemsSnapshot items = this.itemsConfiguration.snapshot();
         GuildItemSet activeSet = this.guildItemSetService.getSetForPlayer(player, items);
-        if (player.hasPermission(items.adminItemsBypassPermission)) {
+        if (player.hasPermission(items.getAdminItemsBypassPermission())) {
             this.messageService.getMessage(config -> config.itemsAdminBypass)
                     .receiver(player)
                     .send();
@@ -230,7 +230,7 @@ public final class CreateCommand extends AbstractFunnyCommand {
             return;
         }
 
-        boolean adminBypass = player.hasPermission(items.adminItemsBypassPermission);
+        boolean adminBypass = player.hasPermission(items.getAdminItemsBypassPermission());
         AtomicBoolean moneyWithdrawn = new AtomicBoolean(false);
         GuildCreationPayment payment = null;
 
