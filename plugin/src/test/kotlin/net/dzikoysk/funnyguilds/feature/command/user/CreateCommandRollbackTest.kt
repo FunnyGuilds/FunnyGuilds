@@ -143,9 +143,9 @@ class CreateCommandRollbackTest {
         activeSet.requirements.moneyEnabled = true
         activeSet.requiredMoney = 100.0
 
-        val itemsConfiguration = ItemsConfiguration()
-        val guildItemSetService = mock(GuildItemSetService::class.java)
-        `when`(guildItemSetService.getSetForPlayer(any(), any())).thenReturn(activeSet)
+        val itemsConfiguration = ItemsConfiguration().apply {
+            guildItemSets = linkedMapOf("default" to activeSet)
+        }
 
         val guildItemRequirementChecker = mock(GuildItemRequirementChecker::class.java)
         `when`(guildItemRequirementChecker.check(any(), any(), any(), any()))
@@ -160,7 +160,7 @@ class CreateCommandRollbackTest {
         command.logger = logger
         command.config = config
         command.itemsConfiguration = itemsConfiguration
-        command.guildItemSetService = guildItemSetService
+        command.guildItemSetService = GuildItemSetService(itemsConfiguration)
         command.guildItemRequirementChecker = guildItemRequirementChecker
         command.guildManager = guildManager
         command.regionManager = RegionManager(config)
