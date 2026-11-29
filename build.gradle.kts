@@ -1,20 +1,17 @@
-import io.papermc.paperweight.tasks.RemapJar
-import io.papermc.paperweight.util.constants.OBF_NAMESPACE
-import org.gradle.api.tasks.testing.logging.TestExceptionFormat
-import org.gradle.api.tasks.testing.logging.TestLogEvent
+import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     `java-library`
+    application
     `maven-publish`
-
-    kotlin("jvm") version "2.2.21" apply false
+    kotlin("jvm") version "2.3.21"
+    id("com.google.devtools.ksp") version "2.3.12"
+    id("org.ajoberstar.grgit") version "4.1.1"
+    id("com.gradleup.shadow") version "9.2.2"
     id("idea")
-    id("org.ajoberstar.grgit.service") version "5.3.0" apply false
-    id("com.gradleup.shadow") version "9.6.1"
-    id("xyz.jpenilla.run-paper") version "3.1.0" apply false
-    id("io.papermc.paperweight.userdev") version "2.0.0-beta.23" apply false
+    id("xyz.jpenilla.run-paper") version "3.0.2"
 }
 
 idea {
@@ -23,86 +20,29 @@ idea {
 
 allprojects {
     group = "net.dzikoysk.funnyguilds"
-    version = "5.0.1-SNAPSHOT"
+    version = "6.0.0"
 
     apply(plugin = "java-library")
     apply(plugin = "kotlin")
-    apply(plugin = "maven-publish")
+    apply(plugin = "application")
     apply(plugin = "com.gradleup.shadow")
 
-    repositories {
-        /* Panda libs & Maven Central */
-        mavenCentral()
-        maven("https://maven.reposilite.com/maven-central")
-        maven("https://maven.reposilite.com/releases")
-        maven("https://maven.reposilite.com/snapshots")
-        
-        /* Servers */
-        maven("https://libraries.minecraft.net")
-        maven("https://hub.spigotmc.org/nexus/content/repositories/snapshots")
-        maven("https://repo.papermc.io/repository/maven-public/")
-        maven("https://oss.sonatype.org/content/repositories/snapshots")
-
-        /* 3rd party libs */
-        maven("https://storehouse.okaeri.eu/repository/maven-public") {
-            mavenContent {
-                releasesOnly()
-            }
-        }
-        maven("https://maven.kawusia.cloud/releases") {
-            mavenContent {
-                releasesOnly()
-            }
-        }
-        maven("https://maven.kawusia.cloud/snapshots") {
-            mavenContent {
-                snapshotsOnly()
-            }
-        }
-        maven("https://maven.reposilite.com/jitpack")
-
-        /* Hooks */
-        maven("https://maven.enginehub.org/repo")
-        maven("https://repo.extendedclip.com/content/repositories/placeholderapi")
-        maven("https://nexus.codecrafter47.de/content/repositories/public")
-        maven("https://repo.codemc.io/repository/maven-public")
-        maven("https://repo.viaversion.com/everything")
-        maven("https://repo.mikeprimm.com")
+    application {
+        mainClass.set("net.dzikoysk.funnyguilds.FunnyGuilds")
     }
-}
 
-subprojects {
-    dependencies {
-        /* general */
-        compileOnly("org.jetbrains:annotations:24.0.1")
-
-        /* tests */
-        val junit = "5.10.2"
-        testImplementation("org.junit.jupiter:junit-jupiter-api:$junit")
-        testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:$junit")
-
-        val mockito = "5.15.2"
-        testImplementation("org.mockito:mockito-core:$mockito")
-        testImplementation("org.mockito:mockito-junit-jupiter:$mockito")
-
-        testImplementation(kotlin("test"))
-        testImplementation("nl.jqno.equalsverifier:equalsverifier:3.14")
+    repositories {
+        /* Libs */
+        mavenCentral()
+        maven("https://oss.sonatype.org/content/repositories/snapshots")
+        maven("https://maven.reposilite.com/releases")
     }
 
     java {
-        toolchain {
-            languageVersion.set(JavaLanguageVersion.of(21))
-        }
-
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
+        toolchain.languageVersion.set(JavaLanguageVersion.of(25))
 
         withSourcesJar()
         withJavadocJar()
-    }
-
-    tasks.withType<JavaCompile> {
-        options.encoding = "UTF-8"
     }
 
     tasks.withType<Javadoc> {
@@ -111,47 +51,17 @@ subprojects {
         }
     }
 
-    tasks.withType<KotlinCompile> {
+    tasks.withType<KotlinCompile>().configureEach {
         compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_21)
-            freeCompilerArgs = listOf("-Xjvm-default=all") // Generate default methods in interfaces by default
-        }
-    }
-
-    tasks.withType<Test> {
-        jvmArgs(
-            "-XX:+EnableDynamicAgentLoading",
-            "--enable-native-access=ALL-UNNAMED",
-            "--add-opens=java.base/java.lang=ALL-UNNAMED",
-            "--add-opens=java.base/java.lang.reflect=ALL-UNNAMED",
-            "--add-opens=java.base/java.util=ALL-UNNAMED"
-        ) // I hate JDK team (https://github.com/mockito/mockito/issues/3037)
-        useJUnitPlatform()
-        maxParallelForks = 4
-
-        testLogging {
-            events(TestLogEvent.STARTED, TestLogEvent.PASSED, TestLogEvent.FAILED, TestLogEvent.SKIPPED)
-            exceptionFormat = TestExceptionFormat.FULL
-            showExceptions = true
-            showCauses = true
-            showStackTraces = true
-            showStandardStreams = true
+            jvmTarget.set(JvmTarget.JVM_25)
+            jvmDefault.set(JvmDefaultMode.NO_COMPATIBILITY)
+            javaParameters.set(true)
         }
     }
 }
 
-
-project(":nms").subprojects {
-    tasks.withType<Javadoc>().configureEach { 
-        enabled = false
-    }
-
-    dependencies {
-        implementation("xyz.jpenilla:reflection-remapper:0.1.1")
-    }
-
-    apply(plugin = "io.papermc.paperweight.userdev")
-    tasks.withType<RemapJar> {
-        toNamespace = OBF_NAMESPACE
+subprojects {
+    tasks.test {
+        useJUnitPlatform()
     }
 }
