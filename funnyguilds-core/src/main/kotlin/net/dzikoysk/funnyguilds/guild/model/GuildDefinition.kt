@@ -10,6 +10,8 @@ import com.dzikoysk.sqiffy.definition.DefinitionVersion
 import com.dzikoysk.sqiffy.definition.Property
 import com.dzikoysk.sqiffy.dsl.Row
 import com.dzikoysk.sqiffy.dsl.eq
+import com.dzikoysk.sqiffy.transaction.NoTransaction
+import com.dzikoysk.sqiffy.transaction.Transaction
 import net.dzikoysk.funnyguilds.FunnyGuildsVersion.V_5_0_0
 import java.util.UUID
 
@@ -42,7 +44,7 @@ value class GuildName(val value: String) {
 
 interface GuildRepository {
 
-    fun createGuild(name: GuildName): Guild
+    fun createGuild(name: GuildName, transaction: Transaction = NoTransaction): Guild
 
     fun findGuildById(id: GuildId): Guild?
 
@@ -50,41 +52,27 @@ interface GuildRepository {
 
 }
 
-class SqlGuildRepository(private val database: SqiffyDatabase) : GuildRepository {
+class SqlGuildRepository(private val database: SqiffyDatabase<*>) : GuildRepository {
 
-    override fun createGuild(name: GuildName): Guild =
-        UUID.randomUUID()
-            .let { guildId ->
-                database
-                    .insert(GuildTable) {
-                        it[GuildTable.id] = guildId
-                        it[GuildTable.name] = name.value
-                    }
-                    .execute()
-                    .let {
-                        Guild(
-                            id = guildId,
-                            name = name.value
-                        )
-                    }
-            }
+    override fun createGuild(name: GuildName, transaction: Transaction): Guild {
+        val guild = Guild(id = UUID.randomUUID(), name = name.value)
+        database.with(transaction)
+            .insert(GuildTable)
+            .values(guild)
+            .execute()
+        return guild
+    }
 
     override fun findGuildById(id: GuildId): Guild? =
         database.select(GuildTable)
             .where { GuildTable.id eq id.value }
-            .map { it.toGuild() }
+            .map(Row::toGuild)
             .firstOrNull()
 
     override fun findGuildByName(name: GuildName): Guild? =
         database.select(GuildTable)
             .where { GuildTable.name eq name.value }
-                .map { it.toGuild() }
-                .firstOrNull()
-
-    private fun Row.toGuild(): Guild =
-        Guild(
-            id = this[GuildTable.id],
-            name = this[GuildTable.name],
-        )
+            .map(Row::toGuild)
+            .firstOrNull()
 
 }

@@ -25,7 +25,8 @@ class GuildModule : FunnyModule {
     override fun onEnable(context: ServerContext, funnyGuilds: FunnyGuilds) {
         val guildService = GuildService(
             guildRepository = SqlGuildRepository(funnyGuilds.database),
-            membershipRepository = SqlMembershipRepository(funnyGuilds.database)
+            membershipRepository = SqlMembershipRepository(funnyGuilds.database),
+            transactionManager = funnyGuilds.database
         )
 
         funnyGuilds.registerComponent(guildService)

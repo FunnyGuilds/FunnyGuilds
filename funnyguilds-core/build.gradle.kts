@@ -4,17 +4,13 @@ plugins {
 
 dependencies {
     api(project(":funnyguilds-server-api"))
+    implementation(platform(kotlin("bom")))
 
-    val expressible = "1.3.5"
-    implementation("org.panda-lang:expressible:$expressible") // Core library
-    implementation("org.panda-lang:expressible-kt:$expressible") // Kotlin extensions
-    testImplementation("org.panda-lang:expressible-junit:$expressible") // JUnit extensions
-
-    val sqiffy = "1.0.0-alpha.72"
+    val sqiffy = "1.0.0-alpha.82"
     ksp("com.dzikoysk.sqiffy:sqiffy-symbol-processor:$sqiffy")
     api("com.dzikoysk.sqiffy:sqiffy:$sqiffy")
-}
 
-sourceSets.configureEach {
-    kotlin.srcDir("${layout.buildDirectory.get()}/generated/ksp/$name/kotlin/")
+    constraints {
+        api("com.zaxxer:HikariCP:7.1.0")
+    }
 }

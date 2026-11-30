@@ -11,6 +11,7 @@ buildNumber.properties
 
 ### Gradle ###
 build/
+/.kotlin/
 
 ### Intellij ###
 # Covers JetBrains IDEs: IntelliJ, RubyMine, PhpStorm, AppCode, PyCharm, CLion, Android Studio
