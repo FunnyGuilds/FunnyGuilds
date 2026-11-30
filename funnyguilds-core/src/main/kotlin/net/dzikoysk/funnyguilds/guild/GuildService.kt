@@ -1,5 +1,6 @@
 package net.dzikoysk.funnyguilds.guild
 
+import com.dzikoysk.sqiffy.transaction.TransactionManager
 import net.dzikoysk.funnyguilds.FunnyComponent
 import net.dzikoysk.funnyguilds.guild.model.Guild
 import net.dzikoysk.funnyguilds.guild.model.GuildId
@@ -11,18 +12,21 @@ import net.dzikoysk.funnyguilds.user.model.UserId
 
 class GuildService(
     private val guildRepository: GuildRepository,
-    private val membershipRepository: MembershipRepository
+    private val membershipRepository: MembershipRepository,
+    private val transactionManager: TransactionManager
 ) : FunnyComponent {
 
     fun createGuild(name: GuildName, owner: UserId): Guild =
-        guildRepository.createGuild(name)
-            .also { // TODO: replace with flatMap
-                membershipRepository.createMembership(
-                    guildId = GuildId(it.id),
-                    userId = owner,
-                    role = MembershipRole.OWNER
-                )
-            }
+        transactionManager.transaction { transaction ->
+            val guild = guildRepository.createGuild(name, transaction)
+            membershipRepository.createMembership(
+                guildId = GuildId(guild.id),
+                userId = owner,
+                role = MembershipRole.OWNER,
+                transaction = transaction
+            )
+            guild
+        }
 
     fun getGuild(userId: UserId): Guild? =
         membershipRepository.findMembershipByUser(userId)

@@ -2,8 +2,8 @@ package net.dzikoysk.funnyguilds
 
 import com.dzikoysk.sqiffy.Slf4JSqiffyLogger
 import com.dzikoysk.sqiffy.Sqiffy
-import com.dzikoysk.sqiffy.shared.createHikariDataSource
-import com.dzikoysk.sqiffy.shared.createTestDatabaseFile
+import com.dzikoysk.sqiffy.shared.H2Mode.MYSQL
+import com.dzikoysk.sqiffy.shared.createH2DataSource
 import net.dzikoysk.funnyguilds.guild.GuildModule
 import net.dzikoysk.funnyguilds.server.FakeServerContext
 import net.dzikoysk.funnyguilds.user.model.UserId.Companion.toUserId
@@ -11,8 +11,9 @@ import net.dzikoysk.funnyguilds.user.UserModule
 import net.dzikoysk.funnyguilds.user.UserService
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.io.TempDir
 import org.slf4j.LoggerFactory
-import kotlin.io.path.absolutePathString
+import java.nio.file.Path
 import net.dzikoysk.funnyguilds.server.entity.FakePlayer as FakePlayer
 
 internal sealed class FakeFunnyGuildsRunner {
@@ -21,16 +22,12 @@ internal sealed class FakeFunnyGuildsRunner {
     lateinit var funnyGuilds: FunnyGuilds
 
     @BeforeEach
-    fun setup() {
+    fun setup(@TempDir tempDir: Path) {
         this.server = FakeServerContext()
 
         this.funnyGuilds = FunnyGuilds(
             database = Sqiffy.createDatabase(
-                dataSource = createHikariDataSource(
-                    driver = "org.h2.Driver",
-                    url = "jdbc:h2:${createTestDatabaseFile("test-database").absolutePathString()};MODE=MYSQL",
-                    threadPool = 1
-                ),
+                dataSource = createH2DataSource(MYSQL, tempDir.resolve("test-database")),
                 logger = Slf4JSqiffyLogger(LoggerFactory.getLogger(Sqiffy::class.java))
             ),
             modules = listOf(
@@ -46,8 +43,9 @@ internal sealed class FakeFunnyGuildsRunner {
 
     @AfterEach
     fun cleanup() {
-        funnyGuilds.getServerPlugin().onLoad(server)
-        funnyGuilds.database.close()
+        if (::funnyGuilds.isInitialized) {
+            funnyGuilds.getServerPlugin().onDisable(server)
+        }
     }
 
 }

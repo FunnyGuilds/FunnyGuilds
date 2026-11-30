@@ -1,9 +1,16 @@
 package net.dzikoysk.funnyguilds.guild
 
 import net.dzikoysk.funnyguilds.IntegrationTestSpecification
+import net.dzikoysk.funnyguilds.guild.model.GuildName
+import net.dzikoysk.funnyguilds.guild.model.MembershipRole
+import net.dzikoysk.funnyguilds.guild.model.SqlMembershipRepository
+import net.dzikoysk.funnyguilds.user.model.UserId
 import net.dzikoysk.funnyguilds.user.model.UserId.Companion.toUserId
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
+import java.sql.SQLIntegrityConstraintViolationException
+import java.util.UUID
 
 internal class GuildIntegrationTest : IntegrationTestSpecification() {
 
@@ -23,6 +30,29 @@ internal class GuildIntegrationTest : IntegrationTestSpecification() {
         val userGuild = funnyGuilds.getComponent<GuildService>().getGuild(player.toUserId())
         assertThat(userGuild).isNotNull
         assertThat(userGuild?.name).isEqualTo(guildName)
+
+        val membership = SqlMembershipRepository(funnyGuilds.database).findMembershipByUser(player.toUserId())
+        assertThat(membership?.role).isEqualTo(MembershipRole.OWNER)
+
+        val storedRole = funnyGuilds.database.getJdbi().withHandle<String, Exception> { handle ->
+            handle.createQuery("SELECT role FROM guild_memberships").mapTo(String::class.java).one()
+        }
+        assertThat(storedRole).isEqualTo("OWNER")
+    }
+
+    @Test
+    fun `should roll back guild creation when assigning the owner fails`() {
+        // given: an owner without a persisted user profile
+        val guildService = funnyGuilds.getComponent<GuildService>()
+        val name = GuildName("NO_OWNER")
+        val owner = UserId(UUID.randomUUID())
+
+        // when: the membership insert violates its foreign key
+        assertThatThrownBy { guildService.createGuild(name, owner) }
+            .hasRootCauseInstanceOf(SQLIntegrityConstraintViolationException::class.java)
+
+        // then: the guild insert is rolled back
+        assertThat(guildService.getGuild(name)).isNull()
     }
 
 }

@@ -1,6 +1,5 @@
 package net.dzikoysk.funnyguilds
 
-import com.dzikoysk.sqiffy.Sqiffy
 import com.dzikoysk.sqiffy.SqiffyDatabase
 import com.dzikoysk.sqiffy.migrator.SqiffyMigrator
 import net.dzikoysk.funnyguilds.server.ServerContext
@@ -8,7 +7,7 @@ import net.dzikoysk.funnyguilds.server.ServerPlugin
 import kotlin.reflect.KClass
 
 class FunnyGuilds(
-    val database: SqiffyDatabase,
+    val database: SqiffyDatabase<*>,
     val modules: List<FunnyModule> = emptyList()
 ) {
 
@@ -29,14 +28,16 @@ class FunnyGuilds(
     private val serverPlugin = object : ServerPlugin {
 
         override fun onLoad(context: ServerContext) {
-            val initContext = InitContext()
+            try {
+                val initContext = InitContext()
+                modules.forEach { it.onLoad(initContext) }
 
-            modules.forEach {
-                it.onLoad(initContext)
+                val changeLog = database.generateChangeLog(tables = initContext.definitions.map { it::class })
+                database.runMigrations(SqiffyMigrator(changeLog = changeLog))
+            } catch (failure: Exception) {
+                database.close()
+                throw failure
             }
-
-            val changeLog = database.generateChangeLog(tables = initContext.definitions.map { it::class })
-            database.runMigrations(SqiffyMigrator(changeLog = changeLog))
         }
 
         override fun onEnable(context: ServerContext) {
@@ -46,8 +47,10 @@ class FunnyGuilds(
         }
 
         override fun onDisable(context: ServerContext) {
-            modules.forEach {
-                it.onDisable(context, this@FunnyGuilds)
+            try {
+                modules.forEach { it.onDisable(context, this@FunnyGuilds) }
+            } finally {
+                database.close()
             }
         }
 

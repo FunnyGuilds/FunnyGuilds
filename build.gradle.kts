@@ -1,3 +1,4 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
@@ -6,12 +7,11 @@ plugins {
     `java-library`
     application
     `maven-publish`
-    kotlin("jvm") version "2.3.21"
-    id("com.google.devtools.ksp") version "2.3.12"
-    id("org.ajoberstar.grgit") version "4.1.1"
-    id("com.gradleup.shadow") version "9.2.2"
+    kotlin("jvm") version "2.4.21"
+    id("com.google.devtools.ksp") version "2.3.14" apply false
+    id("com.gradleup.shadow") version "9.6.1"
     id("idea")
-    id("xyz.jpenilla.run-paper") version "3.0.2"
+    id("xyz.jpenilla.run-paper") version "3.1.0" apply false
 }
 
 idea {
@@ -32,10 +32,7 @@ allprojects {
     }
 
     repositories {
-        /* Libs */
         mavenCentral()
-        maven("https://oss.sonatype.org/content/repositories/snapshots")
-        maven("https://maven.reposilite.com/releases")
     }
 
     java {
@@ -56,6 +53,13 @@ allprojects {
             jvmTarget.set(JvmTarget.JVM_25)
             jvmDefault.set(JvmDefaultMode.NO_COMPATIBILITY)
             javaParameters.set(true)
+        }
+    }
+
+    tasks.withType<ShadowJar>().configureEach {
+        mergeServiceFiles()
+        filesMatching(listOf("META-INF/services/**", "META-INF/*.kotlin_module")) {
+            duplicatesStrategy = DuplicatesStrategy.INCLUDE
         }
     }
 }

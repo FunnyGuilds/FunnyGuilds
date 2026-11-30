@@ -6,7 +6,7 @@ FunnyGuilds 6.x to nowa wersja pluginu w trakcie rozwoju. Obecnie tworzy profile
 
 ## Praca nad pluginem
 
-Użyj Javy 25 i Minecrafta 26.3 na silniku Paper. Serwer deweloperski i API korzystają z kompilacji Paper nr 265.
+Użyj Javy 25 i Minecrafta 26.3 na silniku Paper. Serwer deweloperski i API korzystają z kompilacji Paper nr 270.
 
 - Uruchom `./gradlew build`, aby zbudować plugin i wykonać testy integracyjne.
 - Uruchom `./gradlew :funnyguilds-targets:spigot-server:core:runServer`, aby włączyć serwer deweloperski.

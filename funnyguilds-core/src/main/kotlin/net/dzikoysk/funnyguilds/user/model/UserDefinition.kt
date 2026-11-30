@@ -1,6 +1,5 @@
 package net.dzikoysk.funnyguilds.user.model
 
-import java.util.UUID
 import com.dzikoysk.sqiffy.SqiffyDatabase
 import com.dzikoysk.sqiffy.definition.Constraint
 import com.dzikoysk.sqiffy.definition.ConstraintType.PRIMARY_KEY
@@ -9,9 +8,11 @@ import com.dzikoysk.sqiffy.definition.DataType.VARCHAR
 import com.dzikoysk.sqiffy.definition.Definition
 import com.dzikoysk.sqiffy.definition.DefinitionVersion
 import com.dzikoysk.sqiffy.definition.Property
+import com.dzikoysk.sqiffy.dsl.Row
 import com.dzikoysk.sqiffy.dsl.eq
 import net.dzikoysk.funnyguilds.FunnyGuildsVersion.V_5_0_0
 import net.dzikoysk.funnyguilds.server.entity.FunnyPlayer
+import java.util.UUID
 
 @Definition([
     DefinitionVersion(
@@ -45,31 +46,21 @@ interface UserRepository {
 
 }
 
-class SqlUserRepository(private val database: SqiffyDatabase) : UserRepository {
+class SqlUserRepository(private val database: SqiffyDatabase<*>) : UserRepository {
 
-    override fun createUser(playerId: UserId, name: String): User =
+    override fun createUser(playerId: UserId, name: String): User {
+        val user = User(id = playerId.value, name = name)
         database
-            .insert(UserTable) {
-                it[UserTable.id] = playerId.value
-                it[UserTable.name] = name
-            }
+            .insert(UserTable)
+            .values(user)
             .execute()
-            .let {
-                User(
-                    id = playerId.value,
-                    name = name
-                )
-            }
+        return user
+    }
 
     override fun findUserById(id: UserId): User? =
         database.select(UserTable)
             .where { UserTable.id eq id.value }
-            .map {
-                User(
-                    id = it[UserTable.id],
-                    name = it[UserTable.name]
-                )
-            }
+            .map(Row::toUser)
             .firstOrNull()
 
 }

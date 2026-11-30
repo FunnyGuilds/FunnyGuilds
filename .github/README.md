@@ -6,7 +6,7 @@ FunnyGuilds 6.x is the in-development rewrite. It currently creates player profi
 
 ## Development
 
-Use Java 25 and Minecraft 26.3 on Paper. The development server and API are pinned to Paper build 265.
+Use Java 25 and Minecraft 26.3 on Paper. The development server and API are pinned to Paper build 270.
 
 - Run `./gradlew build` to build the plugin and run the integration tests.
 - Run `./gradlew :funnyguilds-targets:spigot-server:core:runServer` to start the development server.

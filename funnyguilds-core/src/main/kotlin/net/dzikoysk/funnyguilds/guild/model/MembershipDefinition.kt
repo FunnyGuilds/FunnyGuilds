@@ -8,8 +8,11 @@ import com.dzikoysk.sqiffy.definition.DataType.VARCHAR
 import com.dzikoysk.sqiffy.definition.Definition
 import com.dzikoysk.sqiffy.definition.DefinitionVersion
 import com.dzikoysk.sqiffy.definition.Property
+import com.dzikoysk.sqiffy.dsl.Row
 import com.dzikoysk.sqiffy.dsl.and
 import com.dzikoysk.sqiffy.dsl.eq
+import com.dzikoysk.sqiffy.transaction.NoTransaction
+import com.dzikoysk.sqiffy.transaction.Transaction
 import net.dzikoysk.funnyguilds.FunnyGuildsVersion.V_5_0_0
 import net.dzikoysk.funnyguilds.user.model.UserDefinition
 import net.dzikoysk.funnyguilds.user.model.UserId
@@ -27,7 +30,7 @@ enum class MembershipRole {
         properties = [
             Property(name = "guildId", type = UUID_TYPE),
             Property(name = "userId", type = UUID_TYPE),
-            Property(name = "role", type = VARCHAR, details = "16"), // TODO: Support enums in Sqiffy
+            Property(name = "role", type = VARCHAR, details = "16", mappedTo = MembershipRole::class),
         ],
         constraints = [
             Constraint(type = FOREIGN_KEY, on = ["guildId"], name = "fk_guild_memberships_guildId", referenced = GuildDefinition::class, references = "id"),
@@ -39,7 +42,12 @@ object MembershipDefinition
 
 interface MembershipRepository {
 
-    fun createMembership(guildId: GuildId, userId: UserId, role: MembershipRole): Membership
+    fun createMembership(
+        guildId: GuildId,
+        userId: UserId,
+        role: MembershipRole,
+        transaction: Transaction = NoTransaction
+    ): Membership
 
     fun findMembershipByUser(userId: UserId): Membership?
 
@@ -47,34 +55,21 @@ interface MembershipRepository {
 
 }
 
-class SqlMembershipRepository(private val database: SqiffyDatabase) : MembershipRepository {
+class SqlMembershipRepository(private val database: SqiffyDatabase<*>) : MembershipRepository {
 
-    override fun createMembership(guildId: GuildId, userId: UserId, role: MembershipRole): Membership =
-        database
-            .insert(MembershipTable) {
-                it[MembershipTable.guildId] = guildId.value
-                it[MembershipTable.userId] = userId.value
-                it[MembershipTable.role] = role.name
-            }
+    override fun createMembership(guildId: GuildId, userId: UserId, role: MembershipRole, transaction: Transaction): Membership {
+        val membership = Membership(guildId = guildId.value, userId = userId.value, role = role)
+        database.with(transaction)
+            .insert(MembershipTable)
+            .values(membership)
             .execute()
-            .let {
-                Membership(
-                    guildId = guildId.value,
-                    userId = userId.value,
-                    role = role.name
-                )
-            }
+        return membership
+    }
 
     override fun findMembershipByUser(userId: UserId): Membership? =
         database.select(MembershipTable)
             .where { MembershipTable.userId eq userId.value }
-            .map {
-                Membership(
-                    guildId = it[MembershipTable.guildId],
-                    userId = it[MembershipTable.userId],
-                    role = it[MembershipTable.role]
-                )
-            }
+            .map(Row::toMembership)
             .firstOrNull()
 
     override fun deleteMembership(membership: Membership) {
