@@ -1,0 +1,26 @@
+name: FunnyGuilds
+main: net.dzikoysk.funnyguilds.server.spigot.FunnyGuildsSpigotPlugin
+version: '6.0.0'
+author: 'FunnyGuilds Team'
+website: https://github.com/FunnyGuilds
+softdepend: [WorldEdit, WorldGuard, Vault, PlaceholderAPI, FunnyTab, HolographicDisplays, DecentHolograms, Multiverse-Core]
+api-version: '26.3'
+permissions:
+  funnyguilds.commands.create:
+    default: true
+  funnyguilds.commands.info:
+    default: true
+  funnyguilds.commands.invite:
+    default: true
+  funnyguilds.commands.join:
+    default: true
+  funnyguilds.commands.leave:
+    default: true
+  funnyguilds.commands.kick:
+    default: true
+  funnyguilds.commands.deputy:
+    default: true
+  funnyguilds.commands.leader:
+    default: true
+  funnyguilds.commands.delete:
+    default: true

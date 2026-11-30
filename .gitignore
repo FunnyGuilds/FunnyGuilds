@@ -11,6 +11,7 @@ buildNumber.properties
 
 ### Gradle ###
 build/
+/.kotlin/
 
 ### Intellij ###
 # Covers JetBrains IDEs: IntelliJ, RubyMine, PhpStorm, AppCode, PyCharm, CLion, Android Studio
@@ -115,11 +116,9 @@ local.properties
 *.war
 *.ear
 
-
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 
 # Personal debugging stuff
 debugging/
 run/
-.gstack/
