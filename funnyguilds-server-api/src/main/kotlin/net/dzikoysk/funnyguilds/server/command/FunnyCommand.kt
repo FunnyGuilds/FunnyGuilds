@@ -10,13 +10,14 @@ interface FunnyCommandContext {
 
     fun sendMessage(message: String)
 
-    fun getArgument(name: String): String =
+    fun getArgumentOrNull(name: String): String? =
         commandPattern.split(" ")
-            .mapIndexed { index, part -> index to part }
-            .filter { it.second.startsWith("{") && it.second.endsWith("}") }
-            .firstOrNull { it.second.substring(1, it.second.length - 1) == name }
-            ?.let { (index) -> args[index - 1] }
-            ?: throw IllegalArgumentException("Argument $name not found!")
+            .drop(1)
+            .indexOfFirst { it == "{$name}" || it == "[$name]" }
+            .let { args.getOrNull(it) }
+
+    fun getArgument(name: String): String =
+        requireNotNull(getArgumentOrNull(name)) { "Argument $name not found!" }
 
 }
 
@@ -27,18 +28,32 @@ fun interface FunnyCommand {
 data class FunnyCommandEntry(
     val pattern: String,
     val permission: String,
-    val command: FunnyCommand
+    val command: FunnyCommand,
+    val aliases: List<String> = emptyList()
 ) {
+
+    private val parameters = pattern.split(" ").drop(1)
+    private val requiredParameters = parameters.count { it.startsWith("{") }
 
     constructor(
         pattern: String,
         permission: String,
+        aliases: List<String> = emptyList(),
         command: FunnyCommandContext.() -> Unit
     ) : this(
         pattern,
         permission,
-        { ctx -> command(ctx) }
+        { ctx -> command(ctx) },
+        aliases
     )
+
+    fun execute(context: FunnyCommandContext) {
+        if (context.args.size !in requiredParameters..parameters.size) {
+            context.sendMessage("Usage: /$pattern")
+            return
+        }
+        command.execute(context)
+    }
 
 }
 

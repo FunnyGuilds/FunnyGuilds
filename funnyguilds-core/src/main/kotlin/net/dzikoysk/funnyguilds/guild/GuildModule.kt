@@ -4,9 +4,12 @@ import net.dzikoysk.funnyguilds.FunnyGuilds
 import net.dzikoysk.funnyguilds.FunnyModule
 import net.dzikoysk.funnyguilds.InitContext
 import net.dzikoysk.funnyguilds.guild.commands.CreateGuildCommand
+import net.dzikoysk.funnyguilds.guild.commands.registerGuildCommands
 import net.dzikoysk.funnyguilds.guild.model.GuildDefinition
+import net.dzikoysk.funnyguilds.guild.model.InvitationDefinition
 import net.dzikoysk.funnyguilds.guild.model.MembershipDefinition
 import net.dzikoysk.funnyguilds.guild.model.SqlGuildRepository
+import net.dzikoysk.funnyguilds.guild.model.SqlInvitationRepository
 import net.dzikoysk.funnyguilds.guild.model.SqlMembershipRepository
 import net.dzikoysk.funnyguilds.server.ServerContext
 import net.dzikoysk.funnyguilds.user.UserService
@@ -17,7 +20,8 @@ class GuildModule : FunnyModule {
         initContext.definitions.addAll(
             listOf(
                 GuildDefinition,
-                MembershipDefinition
+                MembershipDefinition,
+                InvitationDefinition
             )
         )
     }
@@ -26,7 +30,9 @@ class GuildModule : FunnyModule {
         val guildService = GuildService(
             guildRepository = SqlGuildRepository(funnyGuilds.database),
             membershipRepository = SqlMembershipRepository(funnyGuilds.database),
-            transactionManager = funnyGuilds.database
+            invitationRepository = SqlInvitationRepository(funnyGuilds.database),
+            transactionManager = funnyGuilds.database,
+            server = context
         )
 
         funnyGuilds.registerComponent(guildService)
@@ -38,6 +44,7 @@ class GuildModule : FunnyModule {
                 userService = userService
             )
         )
+        context.registerGuildCommands(guildService, userService)
     }
 
 }

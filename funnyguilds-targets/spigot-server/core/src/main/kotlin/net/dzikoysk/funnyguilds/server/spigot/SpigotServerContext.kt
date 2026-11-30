@@ -1,81 +1,93 @@
 package net.dzikoysk.funnyguilds.server.spigot
 
 import net.dzikoysk.funnyguilds.server.ServerContext
-import net.dzikoysk.funnyguilds.server.command.FunnyCommand
+import net.dzikoysk.funnyguilds.server.command.FunnyCommandEntry
 import net.dzikoysk.funnyguilds.server.entity.FunnyPlayer
+import net.dzikoysk.funnyguilds.server.event.FunnyBlockChangeEvent
 import net.dzikoysk.funnyguilds.server.event.FunnyEvent
+import net.dzikoysk.funnyguilds.server.event.FunnyEventDispatcher
 import net.dzikoysk.funnyguilds.server.event.FunnyEventPriority
 import net.dzikoysk.funnyguilds.server.event.FunnyJoinEvent
-import net.dzikoysk.funnyguilds.server.event.StandardizedEvent
-import net.dzikoysk.funnyguilds.server.event.StandardizedEvent.PLAYER_JOIN
 import net.dzikoysk.funnyguilds.server.spigot.command.SpigotCommandContext
 import net.dzikoysk.funnyguilds.server.spigot.entity.SpigotPlayer
+import net.dzikoysk.funnyguilds.server.spigot.entity.toBlockPosition
 import org.bukkit.Server
+import org.bukkit.block.Block
 import org.bukkit.command.CommandSender
 import org.bukkit.command.defaults.BukkitCommand
-import org.bukkit.event.Event
+import org.bukkit.entity.Player
+import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
+import org.bukkit.event.block.BlockBreakEvent
+import org.bukkit.event.block.BlockMultiPlaceEvent
+import org.bukkit.event.block.BlockPlaceEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.plugin.Plugin
 import kotlin.reflect.KClass
 
-class SpigotServerContext(private val plugin: Plugin, private val server: Server) : ServerContext {
+class SpigotServerContext(private val plugin: Plugin, private val server: Server) : ServerContext, Listener {
+
+    private val events = FunnyEventDispatcher()
 
     override fun getOnlinePlayers(): Collection<FunnyPlayer> =
         server.onlinePlayers.map { SpigotPlayer(it) }
 
-    /* Events PoC */
-
-    private fun FunnyEventPriority.toPriority(): EventPriority =
-        EventPriority.valueOf(this.name)
-
-    @Suppress("UNCHECKED_CAST")
     override fun <EVENT : FunnyEvent> registerListener(eventType: KClass<EVENT>, priority: FunnyEventPriority, listener: (EVENT) -> Unit) {
-        when (StandardizedEvent.values().first()) {
-            PLAYER_JOIN -> registerEvent(PlayerJoinEvent::class, priority) { listener(FunnyJoinEvent(SpigotPlayer(it.player)) as EVENT) }
-        }
+        events.register(eventType, priority, listener)
     }
 
-    @Suppress("UNCHECKED_CAST")
-    private fun <EVENT : Event> registerEvent(type: KClass<EVENT>, priority: FunnyEventPriority, listener: (EVENT) -> Unit) {
-        server.pluginManager.registerEvent(
-            type.java,
-            object : Listener {},
-            priority.toPriority(),
-            { _, event -> listener(event as EVENT) },
-            plugin
-        )
-    }
-
-    @Suppress("UNREACHABLE_CODE", "UNUSED_EXPRESSION")
     override fun <EVENT : FunnyEvent> callEvent(event: EVENT) {
-        val spigotEvent = when (event) {
-            /* Map custom FunnyGuilds events into Spigot events */
-            else -> throw IllegalArgumentException("Unsupported event type: ${event.javaClass}")
-        }
-
-        server.pluginManager.callEvent(spigotEvent)
+        events.call(event)
     }
 
-    override fun registerCommand(pattern: String, permission: String, command: FunnyCommand) {
-        val name = pattern.substringBefore(" ")
+    @EventHandler
+    fun onJoin(event: PlayerJoinEvent) {
+        callEvent(FunnyJoinEvent(SpigotPlayer(event.player)))
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onBlockBreak(event: BlockBreakEvent) {
+        event.isCancelled = isBlockChangeCancelled(event.player, event.block)
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onBlockPlace(event: BlockPlaceEvent) {
+        val blocks = when (event) {
+            is BlockMultiPlaceEvent -> event.replacedBlockStates.map { it.block }
+            else -> listOf(event.blockPlaced)
+        }
+        event.isCancelled = blocks.any { isBlockChangeCancelled(event.player, it) }
+    }
+
+    private fun isBlockChangeCancelled(player: Player, block: Block): Boolean =
+        FunnyBlockChangeEvent(SpigotPlayer(player), block.location.toBlockPosition())
+            .also { callEvent(it) }
+            .cancelled
+
+    override fun registerCommand(entry: FunnyCommandEntry) {
+        val name = entry.pattern.substringBefore(" ")
         val bukkitCommand = object : BukkitCommand(name) {
 
             init {
-                setPermission(permission)
-        }
+                setPermission(entry.permission)
+                setAliases(entry.aliases)
+            }
 
             override fun execute(sender: CommandSender, alias: String, args: Array<out String>): Boolean {
+                if (!plugin.isEnabled) {
+                    sender.sendMessage("FunnyGuilds is disabled.")
+                    return true
+                }
                 if (!testPermission(sender)) {
                     return true
                 }
 
-                command.execute(
+                entry.execute(
                     SpigotCommandContext(
                         sender = sender,
                         args = args.toList(),
-                        commandPattern = pattern
+                        commandPattern = entry.pattern
                     )
                 )
 

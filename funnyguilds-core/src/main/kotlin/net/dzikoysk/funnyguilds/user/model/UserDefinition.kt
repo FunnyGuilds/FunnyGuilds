@@ -44,6 +44,10 @@ interface UserRepository {
 
     fun findUserById(id: UserId): User?
 
+    fun findUsersByName(name: String): List<User>
+
+    fun updateName(id: UserId, name: String)
+
 }
 
 class SqlUserRepository(private val database: SqiffyDatabase<*>) : UserRepository {
@@ -62,5 +66,17 @@ class SqlUserRepository(private val database: SqiffyDatabase<*>) : UserRepositor
             .where { UserTable.id eq id.value }
             .map(Row::toUser)
             .firstOrNull()
+
+    override fun findUsersByName(name: String): List<User> =
+        database.rawQuery(
+            sql = "SELECT id, name FROM users WHERE LOWER(name) = LOWER(:name)",
+            args = mapOf("name" to name)
+        ) { User(id = UUID.fromString(it.getString("id")), name = it.getString("name")) }
+
+    override fun updateName(id: UserId, name: String) {
+        database.update(UserTable) { it[UserTable.name] = name }
+            .where { UserTable.id eq id.value }
+            .execute()
+    }
 
 }

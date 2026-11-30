@@ -1,5 +1,6 @@
 dependencies {
     testImplementation(project(":funnyguilds-core"))
+    testImplementation(project(":funnyguilds-regions"))
     testImplementation(project(":funnyguilds-targets:fake-server"))
 
     testImplementation("org.assertj:assertj-core:3.27.7")

@@ -30,7 +30,10 @@ class UserModule : FunnyModule {
                     val createdUser = userFacade.createUser(UserId(event.player.uniqueId), event.player.name)
                     event.player.sendMessage("Hello, ${createdUser.name}! Your UUID is ${createdUser.id}.")
                 }
-                else -> event.player.sendMessage("Hello again, ${user.name}! Your UUID is ${user.id}.")
+                else -> {
+                    userFacade.updateName(user, event.player.name)
+                    event.player.sendMessage("Hello again, ${event.player.name}! Your UUID is ${user.id}.")
+                }
             }
         }
     }

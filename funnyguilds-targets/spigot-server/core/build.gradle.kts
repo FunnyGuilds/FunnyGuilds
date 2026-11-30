@@ -7,6 +7,7 @@ val paperBuild = 270
 
 dependencies {
     api(project(":funnyguilds-core"))
+    implementation(project(":funnyguilds-regions"))
 
     compileOnly("io.papermc.paper:paper-api:$minecraftVersion.build.$paperBuild-stable")
 

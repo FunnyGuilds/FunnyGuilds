@@ -15,4 +15,13 @@ class UserService(
     fun getUser(id: UserId): User? =
         userRepository.findUserById(id)
 
+    fun getUsersByName(name: String): List<User> =
+        userRepository.findUsersByName(name)
+
+    fun updateName(user: User, name: String) {
+        if (user.name != name) {
+            userRepository.updateName(UserId(user.id), name)
+        }
+    }
+
 }

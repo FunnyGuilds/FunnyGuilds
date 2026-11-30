@@ -2,7 +2,16 @@
 
 [Polski](README-PL.md) · [FunnyGuilds documentation](https://funnyguilds.dzikoysk.net/en/) · [Discord](https://discord.gg/CYvyq3u)
 
-FunnyGuilds 6.x is the in-development rewrite. It currently creates player profiles on join and supports creating a guild with `/create <name>` (`funnyguilds.commands.create`).
+FunnyGuilds 6.x is the in-development rewrite. Players get a profile on join. Guilds, roles, invitations, and claims are saved in `plugins/FunnyGuilds/funnyguilds.mv.db`.
+
+## Guild commands
+
+- `/create <name>` creates a guild. `/info [name]` shows its members and roles.
+- Owners and deputies can use `/invite <player>` to invite someone or revoke the invitation. Players can use `/join [name]` to list or accept invitations and `/leave` to leave.
+- Owners and deputies use `/gkick <player>` to remove members. Owners can also remove deputies, toggle the deputy role with `/deputy <player>`, transfer ownership with `/leader <player>`, or disband with `/delete confirm`.
+- Command permissions use `funnyguilds.commands.<command>`, with `funnyguilds.commands.kick` for `/gkick`. They are granted by default and guild roles govern who can act.
+
+To enable regions, set `enabled: true` in `plugins/FunnyGuilds/regions.yml` and restart. A new guild claims a square centered on its founder. The radius defaults to 50 blocks. Claims cannot overlap. Protection covers blocks placed or broken directly by players, and only guild members can do that inside their claim.
 
 ## Development
 
