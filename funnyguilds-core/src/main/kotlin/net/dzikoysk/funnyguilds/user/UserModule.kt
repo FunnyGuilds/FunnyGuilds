@@ -8,30 +8,24 @@ import net.dzikoysk.funnyguilds.server.event.FunnyEventPriority.NORMAL
 import net.dzikoysk.funnyguilds.server.event.FunnyJoinEvent
 import net.dzikoysk.funnyguilds.server.registerListener
 import net.dzikoysk.funnyguilds.user.model.SqlUserRepository
-import net.dzikoysk.funnyguilds.user.model.UserDefinition
-import net.dzikoysk.funnyguilds.user.model.UserId
+import net.dzikoysk.funnyguilds.user.model.UserId.Companion.toUserId
 
 class UserModule : FunnyModule {
 
     override fun onLoad(initContext: InitContext) {
-        initContext.definitions.add(UserDefinition)
+        initContext.migrations.add("migrations/users/index.txt")
     }
 
     override fun onEnable(context: ServerContext, funnyGuilds: FunnyGuilds) {
-        val userFacade = UserService(
+        val userService = UserService(
             userRepository = SqlUserRepository(funnyGuilds.database)
         )
 
-        funnyGuilds.registerComponent(userFacade)
+        funnyGuilds.registerComponent(userService)
 
         context.registerListener(NORMAL) { event: FunnyJoinEvent ->
-            when (val user = userFacade.getUser(UserId(event.player.uniqueId))) {
-                null -> {
-                    val createdUser = userFacade.createUser(UserId(event.player.uniqueId), event.player.name)
-                    event.player.sendMessage("Hello, ${createdUser.name}! Your UUID is ${createdUser.id}.")
-                }
-                else -> event.player.sendMessage("Hello again, ${user.name}! Your UUID is ${user.id}.")
-            }
+            val player = event.player
+            userService.syncProfile(player.toUserId(), player.name)
         }
     }
 
