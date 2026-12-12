@@ -1,7 +1,7 @@
 package net.dzikoysk.funnyguilds
 
 import com.dzikoysk.sqiffy.SqiffyDatabase
-import com.dzikoysk.sqiffy.migrator.SqiffyMigrator
+import com.dzikoysk.sqiffy.migrator.FileMigrator
 import net.dzikoysk.funnyguilds.server.ServerContext
 import net.dzikoysk.funnyguilds.server.ServerPlugin
 import kotlin.reflect.KClass
@@ -32,8 +32,7 @@ class FunnyGuilds(
                 val initContext = InitContext()
                 modules.forEach { it.onLoad(initContext) }
 
-                val changeLog = database.generateChangeLog(tables = initContext.definitions.map { it::class })
-                database.runMigrations(SqiffyMigrator(changeLog = changeLog))
+                initContext.migrations.forEach { database.runMigrations(FileMigrator(it)) }
             } catch (failure: Exception) {
                 database.close()
                 throw failure

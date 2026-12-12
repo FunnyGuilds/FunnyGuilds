@@ -1,2 +1,7 @@
+[versions]
+sqiffy = "1.0.0-alpha.82"
+
 [libraries]
-h2 = { module = "com.h2database:h2", version = "2.5.252" }
+sqlite = { module = "org.xerial:sqlite-jdbc", version = "3.54.1.0" }
+sqiffy-core = { module = "com.dzikoysk.sqiffy:sqiffy", version.ref = "sqiffy" }
+sqiffy-processor = { module = "com.dzikoysk.sqiffy:sqiffy-symbol-processor", version.ref = "sqiffy" }

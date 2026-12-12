@@ -28,4 +28,17 @@ internal class UserIntegrationTest : IntegrationTestSpecification() {
         assertThat(user?.name).isEqualTo(player.name)
     }
 
+    @Test
+    fun `should update the name of a returning player with the same id`() {
+        val player = createFakePlayerWithUserProfile("OldName")
+        restart()
+
+        server.callEvent(FunnyJoinEvent(player.copy(name = "NewName")))
+
+        val users = funnyGuilds.getComponent<UserService>()
+        assertThat(users.getUser(player.toUserId())?.name).isEqualTo("NewName")
+        assertThat(users.getUsersByName("oldname")).isEmpty()
+        assertThat(users.getUsersByName("newname").single().id).isEqualTo(player.uniqueId)
+    }
+
 }
