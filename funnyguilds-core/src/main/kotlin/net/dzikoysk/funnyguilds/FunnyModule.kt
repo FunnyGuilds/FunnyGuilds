@@ -3,7 +3,7 @@ package net.dzikoysk.funnyguilds
 import net.dzikoysk.funnyguilds.server.ServerContext
 
 data class InitContext(
-    var definitions: MutableList<Any> = mutableListOf()
+    val migrations: MutableList<String> = mutableListOf()
 )
 
 interface FunnyComponent
