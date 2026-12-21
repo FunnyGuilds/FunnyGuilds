@@ -1,0 +1,8 @@
+CREATE TABLE guild_regions (
+    guildId TEXT PRIMARY KEY NOT NULL REFERENCES guilds(id) ON DELETE CASCADE,
+    worldId TEXT NOT NULL,
+    minX INTEGER NOT NULL,
+    maxX INTEGER NOT NULL,
+    minZ INTEGER NOT NULL,
+    maxZ INTEGER NOT NULL
+);
