@@ -13,8 +13,7 @@ import net.dzikoysk.funnycommands.stereotypes.FunnyCommand;
 import net.dzikoysk.funnycommands.stereotypes.FunnyComponent;
 import net.dzikoysk.funnyguilds.FunnyGuilds;
 import net.dzikoysk.funnyguilds.config.sections.HeartConfiguration;
-import net.dzikoysk.funnyguilds.config.sections.items.GuildItemSet;
-import net.dzikoysk.funnyguilds.config.sections.items.ItemsConfiguration;
+import net.dzikoysk.funnyguilds.config.sections.items.ItemsSnapshot;
 import net.dzikoysk.funnyguilds.data.tasks.DatabaseDeleteGuildAsyncTask;
 import net.dzikoysk.funnyguilds.data.tasks.DatabaseUpdateGuildAsyncTask;
 import net.dzikoysk.funnyguilds.event.FunnyEvent.EventCause;
@@ -121,9 +120,9 @@ public final class CreateCommand extends AbstractFunnyCommand {
                     config -> config.createSpawn, Replacement.string("{DISTANCE}", distance));
         }
 
-        ItemsConfiguration items = this.itemsConfiguration.snapshot();
-        GuildItemSet activeSet = this.guildItemSetService.getSetForPlayer(player, items);
-        if (player.hasPermission(items.adminItemsBypassPermission)) {
+        ItemsSnapshot items = this.itemsConfiguration.snapshot();
+        ItemsSnapshot.ItemSet activeSet = this.guildItemSetService.getSetForPlayer(player, items);
+        if (player.hasPermission(items.getAdminItemsBypassPermission())) {
             this.messageService.getMessage(config -> config.itemsAdminBypass)
                     .receiver(player)
                     .send();
@@ -230,7 +229,7 @@ public final class CreateCommand extends AbstractFunnyCommand {
             return;
         }
 
-        boolean adminBypass = player.hasPermission(items.adminItemsBypassPermission);
+        boolean adminBypass = player.hasPermission(items.getAdminItemsBypassPermission());
         AtomicBoolean moneyWithdrawn = new AtomicBoolean(false);
         GuildCreationPayment payment = null;
 
@@ -389,7 +388,7 @@ public final class CreateCommand extends AbstractFunnyCommand {
      * Every step is guarded independently so one failure cannot skip the remaining cleanup.
      */
     private void rollbackCreation(Player player, User user, Guild guild, GuildCreationPayment payment, AtomicBoolean moneyWithdrawn,
-                                  GuildItemSet set, int previousLevel, boolean levelDeducted, boolean heartPlaced,
+                                  ItemsSnapshot.ItemSet set, int previousLevel, boolean levelDeducted, boolean heartPlaced,
                                   boolean regionAdded, List<BlockState> changedBlocks, List<Runnable> schematicUndo,
                                   Optional<BlockState> previousHeartState) {
         FunnyGuilds.getPluginLogger().warning("Guild creation failed after payment, rolling back the transaction");
@@ -495,7 +494,7 @@ public final class CreateCommand extends AbstractFunnyCommand {
         }
     }
 
-    private boolean withdrawCreationMoney(Player player, GuildItemSet set) {
+    private boolean withdrawCreationMoney(Player player, ItemsSnapshot.ItemSet set) {
         if (!set.requirements.moneyEnabled || set.requiredMoney <= 0 || !VaultHook.isEconomyHooked()) {
             return true;
         }

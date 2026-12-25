@@ -43,6 +43,10 @@ public record ResolvedItemDefinition(
                 ? parse(path, "material", definition.material, () -> MaterialUtils.matchMaterial(definition.material)
                         .orElseThrow(() -> new IllegalArgumentException("Unknown material")))
                 : null;
+        return resolve(definition, path, material);
+    }
+
+    static ResolvedItemDefinition resolve(GuildItemDefinition definition, String path, @Nullable Material material) {
         Component name = isSet(definition.name)
                 ? parse(path, "name", definition.name, () -> coloredWithoutItalics(definition.name))
                 : null;

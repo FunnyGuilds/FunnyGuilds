@@ -18,7 +18,10 @@ public final class ItemMatcher implements Predicate<ItemStack> {
     private final List<Predicate<ItemMeta>> metadataChecks;
 
     public ItemMatcher(GuildItemDefinition definition) {
-        ResolvedItemDefinition resolved = definition.getResolved();
+        this(definition.getResolved());
+    }
+
+    public ItemMatcher(ResolvedItemDefinition resolved) {
         this.material = resolved.material();
         List<Predicate<ItemMeta>> checks = new ArrayList<>();
 

@@ -9,12 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import net.dzikoysk.funnyguilds.config.message.MessageService;
 import net.dzikoysk.funnyguilds.config.sections.items.GuildItemDefinition;
-import net.dzikoysk.funnyguilds.config.sections.items.GuildItemSet;
-import net.dzikoysk.funnyguilds.config.sections.items.GuildItemToggleDefinition;
-import net.dzikoysk.funnyguilds.config.sections.items.GuiConfiguration;
-import net.dzikoysk.funnyguilds.config.sections.items.GuiConfiguration.ItemDisplayGroup;
-import net.dzikoysk.funnyguilds.config.sections.items.ItemsConfiguration;
-import net.dzikoysk.funnyguilds.config.sections.items.PerSetConfig;
+import net.dzikoysk.funnyguilds.config.sections.items.ItemsSnapshot;
 import net.dzikoysk.funnyguilds.feature.hooks.vault.VaultHook;
 import net.dzikoysk.funnyguilds.feature.items.GuildItemRequirementChecker;
 import net.dzikoysk.funnyguilds.feature.items.ItemRequirementResult;
@@ -36,17 +31,17 @@ public final class GuildItemsGuiFactory {
     public static GuildItemsGui create(
             Player player,
             User user,
-            GuildItemSet set,
+            ItemsSnapshot.ItemSet set,
             String setName,
-            ItemsConfiguration config,
+            ItemsSnapshot config,
             MessageService messageService
     ) {
         return new GuildItemsGui(player, user, set, setName, config, messageService);
     }
 
     static ChestGui buildChestGui(GuildItemsGui gui, StaticPane pane) {
-        GuiConfiguration guiConfig = gui.getConfig().gui;
-        PerSetConfig perSet = guiConfig.getPerSetConfig(gui.getSetName());
+        ItemsSnapshot.Gui guiConfig = gui.getConfig().getGui();
+        ItemsSnapshot.PerSet perSet = guiConfig.getPerSetConfig(gui.getSetName());
 
         String rawTitle = perSet.hasTitle() ? perSet.title : guiConfig.title;
         if (rawTitle == null) rawTitle = gui.getSetName();
@@ -63,16 +58,16 @@ public final class GuildItemsGuiFactory {
     }
 
     static void populatePane(GuildItemsGui gui, StaticPane pane) {
-        ItemsConfiguration config = gui.getConfig();
-        GuiConfiguration guiConfig = config.gui;
-        PerSetConfig perSet = guiConfig.getPerSetConfig(gui.getSetName());
-        GuildItemSet set = gui.getSet();
+        ItemsSnapshot config = gui.getConfig();
+        ItemsSnapshot.Gui guiConfig = config.getGui();
+        ItemsSnapshot.PerSet perSet = guiConfig.getPerSetConfig(gui.getSetName());
+        ItemsSnapshot.ItemSet set = gui.getSet();
         Player player = gui.getPlayer();
 
         GuildItemRequirementChecker checker = new GuildItemRequirementChecker();
         ItemRequirementResult result = checker.check(player, gui.getUser(), set, config);
 
-        ItemDisplayGroup displayGroup = guiConfig.itemDisplay;
+        ItemsSnapshot.DisplayGroup displayGroup = guiConfig.itemDisplay;
 
         List<String> setItemKeys = new ArrayList<>(set.getItems().keySet());
 
@@ -97,12 +92,12 @@ public final class GuildItemsGuiFactory {
 
     private static GuiItem resolveToken(
             String token,
-            GuildItemSet set,
+            ItemsSnapshot.ItemSet set,
             List<String> setItemKeys,
             ItemRequirementResult result,
-            ItemDisplayGroup displayGroup,
-            PerSetConfig perSet,
-            ItemsConfiguration config,
+            ItemsSnapshot.DisplayGroup displayGroup,
+            ItemsSnapshot.PerSet perSet,
+            ItemsSnapshot config,
             GuildItemsGui gui
     ) {
         if (token.startsWith("toggle:")) {
@@ -136,7 +131,7 @@ public final class GuildItemsGuiFactory {
                 return buildFillerItem("item-x", config, perSet);
             }
 
-            GuildItemDefinition def = config.resolveItem(itemKey, perSet).orElse(null);
+            ItemsSnapshot.ItemDefinition def = config.resolveItem(itemKey, perSet).orElse(null);
             if (def == null) return buildFillerItem("item-x", config, perSet);
 
             ItemStack stack = GuiItemBuilder.buildWithDisplay(
@@ -150,22 +145,22 @@ public final class GuildItemsGuiFactory {
         return buildFillerItem(token, config, perSet);
     }
 
-    private static GuiItem buildFillerItem(String key, ItemsConfiguration config, PerSetConfig perSet) {
-        GuildItemDefinition def = config.resolveItem(key, perSet)
+    private static GuiItem buildFillerItem(String key, ItemsSnapshot config, ItemsSnapshot.PerSet perSet) {
+        ItemsSnapshot.ItemDefinition def = config.resolveItem(key, perSet)
                 .orElseGet(GuildItemsGuiFactory::fallbackDef);
         ItemStack stack = GuiItemBuilder.buildSimple(def);
         return new GuiItem(stack, event -> event.setCancelled(true));
     }
 
-    private static GuiItem buildToggleItem(String key, ItemsConfiguration config, PerSetConfig perSet, GuildItemsGui gui) {
-        GuildItemToggleDefinition toggle = config.getToggleItem(key).orElse(null);
+    private static GuiItem buildToggleItem(String key, ItemsSnapshot config, ItemsSnapshot.PerSet perSet, GuildItemsGui gui) {
+        ItemsSnapshot.ToggleDefinition toggle = config.getToggleItem(key).orElse(null);
 
         ItemStack stack;
         if (toggle != null) {
-            GuildItemDefinition def = gui.isShowOnlyMissing() ? toggle.missingOnly : toggle.all;
+            ItemsSnapshot.ItemDefinition def = gui.isShowOnlyMissing() ? toggle.missingOnly : toggle.all;
             stack = GuiItemBuilder.buildSimple(def);
         } else {
-            GuildItemDefinition def = config.resolveItem(key, perSet).orElseGet(GuildItemsGuiFactory::fallbackDef);
+            ItemsSnapshot.ItemDefinition def = config.resolveItem(key, perSet).orElseGet(GuildItemsGuiFactory::fallbackDef);
             stack = GuiItemBuilder.buildSimple(def);
         }
 
@@ -177,13 +172,13 @@ public final class GuildItemsGuiFactory {
 
     private static GuiItem buildSummaryItem(
             String key,
-            ItemsConfiguration config,
-            PerSetConfig perSet,
-            GuildItemSet set,
+            ItemsSnapshot config,
+            ItemsSnapshot.PerSet perSet,
+            ItemsSnapshot.ItemSet set,
             ItemRequirementResult result,
             GuildItemsGui gui
     ) {
-        GuildItemDefinition def = config.resolveItem(key, perSet).orElseGet(GuildItemsGuiFactory::fallbackDef);
+        ItemsSnapshot.ItemDefinition def = config.resolveItem(key, perSet).orElseGet(GuildItemsGuiFactory::fallbackDef);
         ItemStack base = GuiItemBuilder.buildSimple(def);
 
         ItemMeta meta = base.getItemMeta();
@@ -195,6 +190,7 @@ public final class GuildItemsGuiFactory {
             if (def.lore != null) {
                 for (String line : def.lore) {
                     switch (line) {
+                        case null -> lore.add(Component.empty());
                         case "{MONEY_LINE}" -> {
                             if (set.requirements.moneyEnabled) {
                                 double current = VaultHook.isEconomyHooked()
@@ -248,8 +244,8 @@ public final class GuildItemsGuiFactory {
         return new GuiItem(base, event -> event.setCancelled(true));
     }
 
-    private static GuiItem buildCloseItem(String key, ItemsConfiguration config, PerSetConfig perSet, GuildItemsGui gui) {
-        GuildItemDefinition def = config.resolveItem(key, perSet).orElseGet(GuildItemsGuiFactory::fallbackDef);
+    private static GuiItem buildCloseItem(String key, ItemsSnapshot config, ItemsSnapshot.PerSet perSet, GuildItemsGui gui) {
+        ItemsSnapshot.ItemDefinition def = config.resolveItem(key, perSet).orElseGet(GuildItemsGuiFactory::fallbackDef);
         ItemStack stack = GuiItemBuilder.buildSimple(def);
         return new GuiItem(stack, event -> {
             event.setCancelled(true);
@@ -257,10 +253,10 @@ public final class GuildItemsGuiFactory {
         });
     }
 
-    private static GuildItemDefinition fallbackDef() {
+    private static ItemsSnapshot.ItemDefinition fallbackDef() {
         GuildItemDefinition def = new GuildItemDefinition("BLACK_STAINED_GLASS_PANE");
         def.name = " ";
-        return def;
+        return new ItemsSnapshot.ItemDefinition(def);
     }
 
     private static String formatMoney(double value) {

@@ -6,8 +6,7 @@ import io.papermc.paper.registry.RegistryKey;
 import net.dzikoysk.funnyguilds.FunnyGuilds;
 import net.dzikoysk.funnyguilds.config.message.MessageConfiguration;
 import net.dzikoysk.funnyguilds.config.sections.items.GuildItemDefinition;
-import net.dzikoysk.funnyguilds.config.sections.items.GuildItemSet;
-import net.dzikoysk.funnyguilds.config.sections.items.ItemsConfiguration;
+import net.dzikoysk.funnyguilds.config.sections.items.ItemsSnapshot;
 import net.dzikoysk.funnyguilds.shared.Optionals;
 import net.dzikoysk.funnyguilds.shared.adventure.ComponentUtil;
 import net.dzikoysk.funnyguilds.shared.adventure.ItemComponentHelper;
@@ -280,14 +279,14 @@ public final class ItemUtils {
         return collection.toArray(new ItemStack[0]);
     }
 
-    public static List<ItemStack> buildRequiredItems(GuildItemSet set, ItemsConfiguration config) {
+    public static List<ItemStack> buildRequiredItems(ItemsSnapshot.ItemSet set, ItemsSnapshot config) {
         List<ItemStack> items = new ArrayList<>();
         if (!set.requirements.itemsEnabled) {
             return items;
         }
         for (Map.Entry<String, Integer> entry : set.getItems().entrySet()) {
             config.getLibraryItem(entry.getKey())
-                    .ifPresent(def -> items.add(toItemStack(def, entry.getValue())));
+                    .ifPresent(def -> items.add(def.getResolved().toItemStack(entry.getValue())));
         }
         return items;
     }
@@ -299,9 +298,11 @@ public final class ItemUtils {
     }
 
     public static ItemStack toItemStack(GuildItemDefinition def, int amount, Material material) {
-        ItemStack item = toItemStack(def, amount);
-        item.setType(material);
-        return item;
+        if (def == null) return new ItemStack(material, amount);
+        if (material.name().equals(def.material)) return toItemStack(def, amount);
+
+        // Panel icons can use a version-specific alias or override. Apply metadata to the final type.
+        return ResolvedItemDefinition.resolve(def, "item", material).toItemStack(amount);
     }
 
     /** Parses item text with italics disabled unless explicitly configured. */

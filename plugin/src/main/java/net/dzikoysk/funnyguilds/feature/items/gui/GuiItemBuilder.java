@@ -3,7 +3,7 @@ package net.dzikoysk.funnyguilds.feature.items.gui;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import net.dzikoysk.funnyguilds.config.sections.items.GuildItemDefinition;
-import net.dzikoysk.funnyguilds.config.sections.items.ItemDisplayConfig;
+import net.dzikoysk.funnyguilds.config.sections.items.ItemsSnapshot;
 import net.dzikoysk.funnyguilds.feature.items.ItemRequirementResult.ItemCountResult;
 import net.dzikoysk.funnyguilds.shared.bukkit.ItemUtils;
 import net.kyori.adventure.text.Component;
@@ -23,6 +23,10 @@ public final class GuiItemBuilder {
 
     private GuiItemBuilder() {}
 
+    public static ItemStack buildSimple(ItemsSnapshot.ItemDefinition def) {
+        return def == null ? new ItemStack(Material.STONE) : def.getResolved().toItemStack(1);
+    }
+
     public static ItemStack buildSimple(GuildItemDefinition def) {
         return ItemUtils.toItemStack(def, 1);
     }
@@ -39,10 +43,10 @@ public final class GuiItemBuilder {
         return IconMaterials.resolve(name);
     }
 
-    public static ItemStack buildWithDisplay(GuildItemDefinition def, ItemDisplayConfig display, ItemCountResult counts) {
+    public static ItemStack buildWithDisplay(ItemsSnapshot.ItemDefinition def, ItemsSnapshot.DisplayConfig display, ItemCountResult counts) {
         if (def == null) return new ItemStack(Material.STONE);
 
-        ItemStack item = ItemUtils.toItemStack(def, 1);
+        ItemStack item = buildSimple(def);
         ItemMeta meta = item.getItemMeta();
         if (meta == null) return item;
 
@@ -51,12 +55,7 @@ public final class GuiItemBuilder {
         meta.displayName(miniMessage(prefix + rawName));
 
         if (display.hasAdditionalLore()) {
-            List<Component> lore = new ArrayList<>();
-            if (def.lore != null) {
-                for (String line : def.lore) {
-                    lore.add(miniMessage(line));
-                }
-            }
+            List<Component> lore = new ArrayList<>(def.getResolved().lore());
             for (String line : display.additionalLore) {
                 lore.add(miniMessage(resolvePlaceholders(line, counts)));
             }
@@ -77,7 +76,7 @@ public final class GuiItemBuilder {
     }
 
     private static String resolvePlaceholders(String line, ItemCountResult counts) {
-        if (counts == null) return line;
+        if (line == null || counts == null) return line;
         return line
                 .replace("{REQUIRED}", String.valueOf(counts.getRequired()))
                 .replace("{INV}",      String.valueOf(counts.getInv()))
