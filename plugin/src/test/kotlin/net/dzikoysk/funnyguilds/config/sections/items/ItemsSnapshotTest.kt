@@ -1,5 +1,6 @@
 package net.dzikoysk.funnyguilds.config.sections.items
 
+import org.bukkit.Material
 import org.junit.jupiter.api.Test
 import java.util.LinkedHashMap
 import kotlin.test.assertEquals
@@ -132,6 +133,33 @@ class ItemsSnapshotTest {
         assertEquals("Changed", second.getLibraryItem("diamonds").orElseThrow().name)
         assertTrue(first.guildItemSets.isEmpty())
         assertEquals(setOf("default"), second.guildItemSets.keys)
+    }
+
+    @Test
+    fun `capturing a previously resolved definition uses the current fields and list contents`() {
+        val source = definition("DIAMOND").apply { lore = arrayListOf("Original") }
+        val original = source.resolved
+        source.material = "EMERALD"
+        source.lore!![0] = "Updated"
+
+        val captured = ItemsSnapshot.ItemDefinition(source)
+        source.material = "PAPER"
+        source.lore!!.clear()
+
+        assertEquals(Material.DIAMOND, original.material())
+        assertEquals("EMERALD", captured.material)
+        assertEquals(Material.EMERALD, captured.resolved.material())
+        assertEquals(listOf("Updated"), captured.lore)
+        assertEquals(definition("EMERALD").apply { lore = listOf("Updated") }.resolved, captured.resolved)
+    }
+
+    @Test
+    fun `cached resolution cannot hide an invalid definition from a new snapshot`() {
+        val source = definition("DIAMOND")
+        source.resolve("item")
+        source.material = "TYPO"
+
+        assertFailsWith<IllegalArgumentException> { snapshot(library = mapOf("cost" to source)) }
     }
 
     @Test

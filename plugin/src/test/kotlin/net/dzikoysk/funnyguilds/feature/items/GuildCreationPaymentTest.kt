@@ -87,6 +87,22 @@ class GuildCreationPaymentTest {
     }
 
     @Test
+    fun `payment matches the captured material even when the source has a cached resolution`() {
+        val source = GuildItemDefinition("DIAMOND")
+        source.resolve("item")
+        source.material = "EMERALD"
+        val definitions = config("fee" to source)
+        source.material = "PAPER"
+
+        val diamond = stack(Material.DIAMOND, 1)
+        val contents = arrayOf<ItemStack?>(diamond, stack(Material.EMERALD, 1))
+        GuildCreationPayment(inventory(contents), set("fee" to 1), definitions).removeItems()
+
+        assertSame(diamond, contents[0])
+        assertNull(contents[1])
+    }
+
+    @Test
     fun `name-only payment spans different types`() {
         val meta = mock(ItemMeta::class.java)
         `when`(meta.displayName()).thenReturn(ItemUtils.coloredWithoutItalics("Key"))

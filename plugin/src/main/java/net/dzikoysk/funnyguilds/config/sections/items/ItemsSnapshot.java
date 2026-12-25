@@ -173,7 +173,20 @@ public final class ItemsSnapshot {
             this.customModelData = definition.customModelData;
             this.skullOwner = definition.skullOwner;
             this.armorColor = definition.armorColor;
-            this.resolved = definition.getResolved();
+            this.resolved = resolveCapturedValues();
+        }
+
+        private ResolvedItemDefinition resolveCapturedValues() {
+            // The source may have cached a resolution before its fields or lists were edited.
+            GuildItemDefinition captured = new GuildItemDefinition(this.material);
+            captured.name = this.name;
+            captured.lore = this.lore;
+            captured.enchants = this.enchants;
+            captured.flags = this.flags;
+            captured.customModelData = this.customModelData;
+            captured.skullOwner = this.skullOwner;
+            captured.armorColor = this.armorColor;
+            return ResolvedItemDefinition.resolve(captured, "item");
         }
 
         /** Loaded definitions are resolved eagerly at snapshot creation. */
