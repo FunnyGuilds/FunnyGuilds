@@ -163,11 +163,20 @@ Wywołujący odpowiada za sprawdzenie prawa dostępu do swojego punktu wejścia.
 
 ### Przedmioty i wymagania
 
-Konfiguracja przedmiotów z `items.yml` jest dostępna bezpośrednio z instancji pluginu:
+Na początku każdej operacji wywołaj raz `plugin.getItemsConfiguration().snapshot()`.
+Metody wyszukiwania, takie jak `getLibraryItem` i `findGuildItemSet`, należą teraz
+do `ItemsSnapshot`. Przy wyborze zestawu i sprawdzaniu wymagań zamiast `GuildItemSet`
+używa się `ItemsSnapshot.ItemSet`. Do obu wywołań przekaż tę samą wersję konfiguracji:
 
-- `FunnyGuilds#getItemsConfiguration()` — biblioteka przedmiotów i zestawy wymagań.
-- `FunnyGuilds#getGuildItemSetService()` — zestaw przysługujący danemu graczowi.
-- `FunnyGuilds#getGuildItemRequirementChecker()` — sprawdzenie, czy gracz spełnia wymagania.
+```java
+var items = plugin.getItemsConfiguration().snapshot();
+var set = plugin.getGuildItemSetService().getSetForPlayer(player, items);
+var result = plugin.getGuildItemRequirementChecker().check(player, user, set, items);
+```
+
+Pobrana wersja jest niemodyfikowalna. Po udanym przeładowaniu `items.yml` kolejne
+wywołania `snapshot()` zwracają nową wersję. Otwarte GUI przedmiotów korzysta
+z poprzedniej wersji do ponownego otwarcia.
 
 ### Nasłuchiwanie wydarzeń
 

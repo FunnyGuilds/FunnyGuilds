@@ -163,11 +163,19 @@ thread. Callers are responsible for checking access at their own entry point.
 
 ### Items and requirements
 
-The `items.yml` configuration is available straight from the plugin instance:
+Call `plugin.getItemsConfiguration().snapshot()` once per operation. Lookups such
+as `getLibraryItem` and `findGuildItemSet` now belong to `ItemsSnapshot`. Set
+selection and requirement checks use `ItemsSnapshot.ItemSet` in place of
+`GuildItemSet`. Pass the same snapshot to both calls:
 
-- `FunnyGuilds#getItemsConfiguration()` — the item library and requirement sets.
-- `FunnyGuilds#getGuildItemSetService()` — the set a given player qualifies for.
-- `FunnyGuilds#getGuildItemRequirementChecker()` — whether a player meets the requirements.
+```java
+var items = plugin.getItemsConfiguration().snapshot();
+var set = plugin.getGuildItemSetService().getSetForPlayer(player, items);
+var result = plugin.getGuildItemRequirementChecker().check(player, user, set, items);
+```
+
+Each snapshot is immutable. A successful `items.yml` reload affects subsequent
+calls to `snapshot()`. An open items GUI keeps its version until reopened.
 
 ### Listening for events
 
