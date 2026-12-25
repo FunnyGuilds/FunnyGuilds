@@ -10,8 +10,10 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import net.dzikoysk.funnyguilds.FunnyGuilds;
 import net.dzikoysk.funnyguilds.config.PluginConfiguration;
+import net.dzikoysk.funnyguilds.data.DataModel;
 import net.dzikoysk.funnyguilds.data.database.SQLDataModel;
 import net.dzikoysk.funnyguilds.data.database.serializer.DatabaseGuildSerializer;
+import net.dzikoysk.funnyguilds.data.database.serializer.DatabaseRegionSerializer;
 import net.dzikoysk.funnyguilds.data.flat.FlatDataModel;
 import net.dzikoysk.funnyguilds.feature.scoreboard.ScoreboardGlobalUpdateUserSyncTask;
 import net.dzikoysk.funnyguilds.nms.heart.GuildEntityHelper;
@@ -35,6 +37,27 @@ public class GuildManager {
 
     public int countGuilds() {
         return this.guildsMap.size();
+    }
+
+    /** Call after validation and the pre-rename event. Both storage backends key records by name. */
+    public void renameGuild(DataModel dataModel, Guild guild, String name) {
+        guild.getRegion().ifPresent(region -> {
+            if (dataModel instanceof FlatDataModel flat) {
+                flat.getRegionFile(region).ifPresent(FunnyIOUtils::deleteFile);
+            }
+            else if (dataModel instanceof SQLDataModel) {
+                DatabaseRegionSerializer.delete(region);
+            }
+            region.setName(name);
+        });
+
+        if (dataModel instanceof FlatDataModel flat) {
+            flat.getGuildFile(guild).ifPresent(FunnyIOUtils::deleteFile);
+        }
+        else if (dataModel instanceof SQLDataModel) {
+            DatabaseGuildSerializer.delete(guild);
+        }
+        guild.setName(name);
     }
 
     /**
