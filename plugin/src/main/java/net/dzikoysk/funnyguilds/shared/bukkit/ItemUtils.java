@@ -298,9 +298,11 @@ public final class ItemUtils {
     }
 
     public static ItemStack toItemStack(GuildItemDefinition def, int amount, Material material) {
-        ItemStack item = toItemStack(def, amount);
-        item.setType(material);
-        return item;
+        if (def == null) return new ItemStack(material, amount);
+        if (material.name().equals(def.material)) return toItemStack(def, amount);
+
+        // Panel icons can use a version-specific alias or override. Apply metadata to the final type.
+        return ResolvedItemDefinition.resolve(def, "item", material).toItemStack(amount);
     }
 
     /** Parses item text with italics disabled unless explicitly configured. */

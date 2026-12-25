@@ -3,14 +3,13 @@ package net.dzikoysk.funnyguilds.feature.panel
 import net.dzikoysk.funnyguilds.config.sections.PanelConfiguration
 import net.dzikoysk.funnyguilds.config.sections.items.GuildItemDefinition
 import net.dzikoysk.funnyguilds.feature.items.gui.GuiItemBuilder
-import net.dzikoysk.funnyguilds.shared.bukkit.ItemUtils
 import org.bukkit.Material
 import org.bukkit.inventory.ItemStack
 import org.junit.jupiter.api.Test
-import org.mockito.Mockito.mock
-import org.mockito.Mockito.mockStatic
+import org.mockito.Mockito.mockConstruction
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
+import org.mockito.Mockito.`when`
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -36,18 +35,20 @@ class GuildPanelIconTest {
             name = "{NAME}"
             lore = listOf("{STATE}")
         }
-        val bucket = mock(ItemStack::class.java)
-        val fallback = mock(ItemStack::class.java)
-        mockStatic(ItemUtils::class.java).use { items ->
-            items.`when`<ItemStack> { ItemUtils.toItemStack(definition, 1, Material.LAVA_BUCKET) }.thenReturn(bucket)
-            items.`when`<ItemStack> { ItemUtils.toItemStack(definition, 1, Material.PAPER) }.thenReturn(fallback)
-            val values = mapOf("NAME" to "Opróżnianie wiader", "STATE" to "Zezwól")
+        mockConstruction(ItemStack::class.java) { stack, context ->
+            `when`(stack.type).thenReturn(context.arguments()[0] as Material)
+        }.use {
+            val chain = assertNotNull(GuiItemBuilder.matchIconMaterial("IRON_CHAIN"))
+            for (name in listOf("CHAIN", "IRON_CHAIN", "minecraft:iron_chain")) {
+                assertSame(chain, GuiItemBuilder.buildSimple(GuildItemDefinition(name), null).type)
+            }
 
-            assertSame(bucket, GuiItemBuilder.buildSimple(definition, "LAVA_BUCKET"))
-            assertSame(fallback, GuiItemBuilder.buildSimple(definition, "NONEXISTENT_ICON"))
+            val bucket = GuiItemBuilder.buildSimple(definition, "LAVA_BUCKET")
+            assertSame(Material.LAVA_BUCKET, bucket.type)
+            verify(bucket, never()).setType(Material.LAVA_BUCKET)
+            assertSame(Material.PAPER, GuiItemBuilder.buildSimple(definition, "NONEXISTENT_ICON").type)
         }
 
-        verify(bucket, never()).withType(Material.LAVA_BUCKET)
         assertEquals("PAPER", definition.material)
     }
 }
