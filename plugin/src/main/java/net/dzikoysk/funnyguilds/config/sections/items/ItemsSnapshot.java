@@ -22,6 +22,7 @@ public final class ItemsSnapshot {
     private final Map<String, ItemDefinition> guildItemLibrary;
     private final Map<String, ToggleDefinition> guildToggleLibrary;
     private final Map<String, ItemSet> guildItemSets;
+    private final List<ItemSet> setsByPriority;
     private final String adminItemsBypassPermission;
     private final Gui gui;
 
@@ -34,7 +35,14 @@ public final class ItemsSnapshot {
     ) {
         this.guildItemLibrary = copyValues(guildItemLibrary, ItemDefinition::new);
         this.guildToggleLibrary = copyValues(guildToggleLibrary, ToggleDefinition::new);
-        this.guildItemSets = copyValues(guildItemSets, ItemSet::new);
+        Map<String, ItemSet> sets = new LinkedHashMap<>();
+        if (guildItemSets != null) {
+            guildItemSets.forEach((name, set) -> sets.put(name, new ItemSet(name, set)));
+        }
+        this.guildItemSets = Collections.unmodifiableMap(sets);
+        this.setsByPriority = sets.values().stream()
+                .sorted(Comparator.comparingInt((ItemSet set) -> set.priority).reversed())
+                .toList();
         this.adminItemsBypassPermission = adminItemsBypassPermission;
         this.gui = gui != null ? new Gui(gui) : null;
     }
@@ -121,13 +129,9 @@ public final class ItemsSnapshot {
         return getLibraryItem(key);
     }
 
-    /**
-     * Zwraca sety posortowane malejąco po priority.
-     */
+    /** Equal priorities keep YAML order, so the first permitted set still wins. */
     public List<ItemSet> getSetsSortedByPriority() {
-        List<ItemSet> sorted = new ArrayList<>(this.guildItemSets.values());
-        sorted.sort(Comparator.comparingInt((ItemSet set) -> set.priority).reversed());
-        return List.copyOf(sorted);
+        return this.setsByPriority;
     }
 
     public Optional<ItemSet> findGuildItemSet(String name, boolean ignoreCase) {
@@ -217,11 +221,11 @@ public final class ItemsSnapshot {
         public final boolean moneyEnabled;
         public final boolean rankEnabled;
 
-        public Requirements(SetRequirements requirements) {
-            this.itemsEnabled = requirements != null && requirements.itemsEnabled;
-            this.levelEnabled = requirements != null && requirements.levelEnabled;
-            this.moneyEnabled = requirements != null && requirements.moneyEnabled;
-            this.rankEnabled = requirements != null && requirements.rankEnabled;
+        private Requirements(SetRequirements requirements) {
+            this.itemsEnabled = requirements.itemsEnabled;
+            this.levelEnabled = requirements.levelEnabled;
+            this.moneyEnabled = requirements.moneyEnabled;
+            this.rankEnabled = requirements.rankEnabled;
         }
 
     }
@@ -229,6 +233,7 @@ public final class ItemsSnapshot {
     /** Immutable runtime values of a single guild item set. */
     public static final class ItemSet {
 
+        public final String name;
         public final @Nullable String permission;
         public final int priority;
         public final Requirements requirements;
@@ -238,6 +243,17 @@ public final class ItemsSnapshot {
         public final int requiredRank;
 
         public ItemSet(GuildItemSet set) {
+            this("default", set);
+        }
+
+        private ItemSet(String name, GuildItemSet set) {
+            if (set == null) {
+                throw new IllegalArgumentException("items.yml.guild-item-sets." + name + ": missing set");
+            }
+            if (set.requirements == null) {
+                throw new IllegalArgumentException("items.yml.guild-item-sets." + name + ".requirements: missing requirements");
+            }
+            this.name = name;
             this.permission = set.permission;
             this.priority = set.priority;
             this.requirements = new Requirements(set.requirements);

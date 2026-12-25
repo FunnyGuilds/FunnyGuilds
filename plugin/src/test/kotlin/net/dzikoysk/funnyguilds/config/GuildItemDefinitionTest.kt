@@ -11,8 +11,10 @@ import net.dzikoysk.funnyguilds.config.sections.items.ItemsConfiguration
 import net.dzikoysk.funnyguilds.config.sections.items.ItemsSnapshot
 import net.dzikoysk.funnyguilds.config.tablist.TablistConfiguration
 import net.dzikoysk.funnyguilds.feature.hooks.HookManager
-import net.dzikoysk.funnyguilds.shared.bukkit.ItemUtils
+import net.dzikoysk.funnyguilds.feature.items.GuildItemSetService
+import net.dzikoysk.funnyguilds.shared.adventure.MiniLegacyHelper
 import net.kyori.adventure.text.Component
+import org.bukkit.entity.Player
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito.CALLS_REAL_METHODS
@@ -68,8 +70,10 @@ class GuildItemDefinitionTest {
         val config = create(file)
         val activeLibrary = config.guildItemLibrary
         val activeTitle = config.gui.title
-        mockStatic(ItemUtils::class.java, CALLS_REAL_METHODS).use { itemUtils ->
-            itemUtils.`when`<Component> { ItemUtils.coloredWithoutItalics("Staged") }.thenAnswer { invocation ->
+        val active = config.snapshot()
+        mockStatic(MiniLegacyHelper::class.java, CALLS_REAL_METHODS).use { helper ->
+            helper.`when`<Component> { MiniLegacyHelper.colored("Staged") }.thenAnswer { invocation ->
+                assertSame(active, config.snapshot())
                 assertSame(activeLibrary, config.guildItemLibrary)
                 assertEquals(activeTitle, config.gui.title)
                 invocation.callRealMethod()
@@ -85,9 +89,43 @@ class GuildItemDefinitionTest {
                       title: Staged title
                 """.trimIndent())
             }
+            helper.verify { MiniLegacyHelper.colored("Staged") }
         }
         assertSame(activeLibrary, config.guildItemLibrary)
         assertEquals("Original", config.guildItemLibrary["key"]!!.name)
+    }
+
+    @Test
+    fun `missing requirements cannot disable all costs on reload`(@TempDir directory: Path) {
+        val file = directory.resolve("items.yml").toFile()
+        file.writeText("guild-item-sets:\n  default:\n    required-money: 100")
+        val config = create(file)
+        file.writeText("""
+            guild-item-sets:
+              default:
+                requirements: null
+                required-money: 200
+        """.trimIndent())
+
+        config.load()
+
+        val set = config.snapshot().guildItemSets.getValue("default")
+        assertEquals(200.0, set.requiredMoney)
+        assertTrue(set.requirements.moneyEnabled)
+    }
+
+    @Test
+    fun `a selected set keeps its name after a reload replaces it`(@TempDir directory: Path) {
+        val file = directory.resolve("items.yml").toFile()
+        file.writeText("guild-item-sets:\n  vip:\n    priority: 10")
+        val config = create(file)
+        val service = GuildItemSetService(config)
+        val selected = service.getSetForPlayer(mock(Player::class.java))
+
+        file.writeText("guild-item-sets:\n  other:\n    priority: 10")
+        config.load()
+
+        assertEquals("vip", service.getNameForSet(selected))
     }
 
     @Test

@@ -163,6 +163,17 @@ class ItemsSnapshotTest {
     }
 
     @Test
+    fun `missing requirements on a programmatic set cannot waive creation costs`() {
+        val set = GuildItemSet().apply {
+            requirements = null
+            requiredMoney = 100.0
+        }
+
+        val error = assertFailsWith<IllegalArgumentException> { snapshot(sets = mapOf("paid" to set)) }
+        assertTrue(error.message!!.contains("items.yml.guild-item-sets.paid.requirements"))
+    }
+
+    @Test
     fun `sets are sorted by priority from the highest to the lowest`() {
         val low = GuildItemSet().apply { priority = 1 }
         val high = GuildItemSet().apply { priority = 10 }
@@ -190,6 +201,8 @@ class ItemsSnapshotTest {
 
         assertEquals(listOf("zebra", "alpha", "middle"), items.guildItemLibrary.keys.toList())
         assertEquals(listOf("low", "high", "equal"), items.guildItemSets.keys.toList())
+        assertEquals(listOf("low", "high", "equal"), items.setsSortedByPriority.map { it.name })
+        assertFailsWith<UnsupportedOperationException> { items.setsSortedByPriority.clear() }
         assertEquals(listOf("zulu", "alpha"), items.guildItemSets.getValue("equal").items.keys.toList())
         assertEquals(listOf("zulu", "alpha"), items.gui.perSet.keys.toList())
     }

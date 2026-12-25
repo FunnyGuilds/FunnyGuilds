@@ -28,7 +28,7 @@ public final class ItemsCommand extends AbstractFunnyCommand {
     public void execute(Player player, User user) {
         ItemsSnapshot items = this.itemsConfiguration.snapshot();
         ItemsSnapshot.ItemSet set = this.guildItemSetService.getSetForPlayer(player, items);
-        String setName = this.guildItemSetService.getNameForSet(set, items);
+        String setName = this.guildItemSetService.getNameForSet(set);
 
         if (items.getGui().enabled) {
             GuildItemsGui gui = GuildItemsGuiFactory.create(
