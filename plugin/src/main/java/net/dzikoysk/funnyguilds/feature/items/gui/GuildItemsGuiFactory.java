@@ -190,6 +190,7 @@ public final class GuildItemsGuiFactory {
             if (def.lore != null) {
                 for (String line : def.lore) {
                     switch (line) {
+                        case null -> lore.add(Component.empty());
                         case "{MONEY_LINE}" -> {
                             if (set.requirements.moneyEnabled) {
                                 double current = VaultHook.isEconomyHooked()

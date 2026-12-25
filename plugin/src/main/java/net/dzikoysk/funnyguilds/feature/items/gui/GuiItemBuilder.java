@@ -55,12 +55,7 @@ public final class GuiItemBuilder {
         meta.displayName(miniMessage(prefix + rawName));
 
         if (display.hasAdditionalLore()) {
-            List<Component> lore = new ArrayList<>();
-            if (def.lore != null) {
-                for (String line : def.lore) {
-                    lore.add(miniMessage(line));
-                }
-            }
+            List<Component> lore = new ArrayList<>(def.getResolved().lore());
             for (String line : display.additionalLore) {
                 lore.add(miniMessage(resolvePlaceholders(line, counts)));
             }
@@ -81,7 +76,7 @@ public final class GuiItemBuilder {
     }
 
     private static String resolvePlaceholders(String line, ItemCountResult counts) {
-        if (counts == null) return line;
+        if (line == null || counts == null) return line;
         return line
                 .replace("{REQUIRED}", String.valueOf(counts.getRequired()))
                 .replace("{INV}",      String.valueOf(counts.getInv()))
