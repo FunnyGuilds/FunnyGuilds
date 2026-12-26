@@ -5,6 +5,8 @@ import io.mockk.every
 import io.mockk.mockk
 import java.io.StreamCorruptedException
 import java.util.ServiceLoader
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 import net.dzikoysk.funnyguilds.FunnyGuilds
 import net.dzikoysk.funnyguilds.config.sections.items.GuildItemSet
 import net.dzikoysk.funnyguilds.config.sections.items.ItemsConfiguration
@@ -18,8 +20,11 @@ import net.dzikoysk.funnyguilds.extension.skript.elements.GuildSerializer
 import net.dzikoysk.funnyguilds.feature.hooks.SkriptIntegration
 import net.dzikoysk.funnyguilds.guild.Guild
 import net.dzikoysk.funnyguilds.guild.GuildManager
+import net.dzikoysk.funnyguilds.guild.Region
+import net.dzikoysk.funnyguilds.guild.RegionManager
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.bukkit.Location
 import org.junit.jupiter.api.Test
 
 class ValuesTest {
@@ -41,6 +46,27 @@ class ValuesTest {
         assertThat(plugin.guild(first)).isSameAs(first)
         assertThat(plugin.guild("missing")).isNull()
         assertThat(plugin.guild(null)).isNull()
+    }
+
+    @Test
+    fun `a region can be removed while a chat handler looks up a guild by location`() {
+        val regions = RegionManager(mockk())
+        every { plugin.regionManager } returns regions
+        val location = Location(null, 8.0, 64.0, 8.0)
+        val region = mockk<Region> {
+            every { name } returns "Foxes"
+            every { firstCorner } returns location
+            every { secondCorner } returns location
+        }
+        regions.addRegion(region)
+        every { region.isIn(location) } answers {
+            // Force the update to happen while the lookup is iterating this chunk.
+            CompletableFuture.runAsync { regions.removeRegion(region) }.get(5, TimeUnit.SECONDS)
+            false
+        }
+
+        assertThat(plugin.guild(location)).isNull()
+        assertThat(regions.regions).isEmpty()
     }
 
     @Test

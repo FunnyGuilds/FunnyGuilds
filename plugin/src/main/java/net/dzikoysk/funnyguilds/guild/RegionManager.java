@@ -1,7 +1,6 @@
 package net.dzikoysk.funnyguilds.guild;
 
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -184,7 +183,8 @@ public class RegionManager {
         this.forEachChunkPositionInRegion(region, (chunkX, chunkZ) -> {
             long packedPos = packChunkPosition(chunkX, chunkZ);
 
-            Set<Region> regionsAtChunk = this.regions.computeIfAbsent(packedPos, k -> new HashSet<>());
+            // Async chat handlers can look up a region while the server thread updates this chunk.
+            Set<Region> regionsAtChunk = this.regions.computeIfAbsent(packedPos, k -> ConcurrentHashMap.newKeySet(1));
             regionsAtChunk.add(region);
         });
     }
