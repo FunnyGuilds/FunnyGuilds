@@ -16,6 +16,7 @@ import net.dzikoysk.funnyguilds.event.guild.GuildPreTagChangeEvent
 import net.dzikoysk.funnyguilds.event.guild.GuildRenameEvent
 import net.dzikoysk.funnyguilds.event.guild.GuildTagChangeEvent
 import net.dzikoysk.funnyguilds.guild.Guild
+import net.dzikoysk.funnyguilds.guild.GuildManager
 import net.dzikoysk.funnyguilds.guild.GuildUtils
 import org.bukkit.Location
 
@@ -44,18 +45,20 @@ internal fun Guild.changeLives(next: Long) {
     if (handle(event)) lives = event.newLives
 }
 
-internal fun Guild.shiftValidity(millis: Long) {
+internal fun GuildManager.shiftValidity(guild: Guild, millis: Long) {
     val timestamp = try {
-        Math.addExact(validity.toEpochMilli(), millis)
+        Math.addExact(guild.validity.toEpochMilli(), millis)
     } catch (_: ArithmeticException) {
         return
     }
-    expireAt(Instant.ofEpochMilli(timestamp))
+    expireAt(guild, Instant.ofEpochMilli(timestamp))
 }
 
-internal fun Guild.expireAt(target: Instant) {
-    val duration = Duration.between(validity, target)
-    if (handle(GuildExtendValidityEvent(CONSOLE, null, this, duration))) validity = target
+internal fun GuildManager.expireAt(guild: Guild, target: Instant) {
+    val previous = guild.validity
+    val duration = Duration.between(previous, target)
+    if (!handle(GuildExtendValidityEvent(CONSOLE, null, guild, duration))) return
+    if (isCurrent(guild) && guild.validity == previous) guild.validity = target
 }
 
 internal fun FunnyGuilds.rename(guild: Guild, name: String) {

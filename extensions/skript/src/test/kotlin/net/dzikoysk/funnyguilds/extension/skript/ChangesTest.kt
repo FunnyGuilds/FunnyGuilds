@@ -200,16 +200,40 @@ class ChangesTest {
     }
 
     @Test
+    fun `a validity effect preserves a listener's new expiration`() = withUser {
+        val expiry = Instant.parse("2030-07-14T09:00:00Z")
+        source.validity = expiry
+        allow = {
+            source.validity = expiry.plusSeconds(60)
+            true
+        }
+        guilds.shiftValidity(source, 1000)
+        assertThat(source.validity).isEqualTo(expiry.plusSeconds(60))
+    }
+
+    @Test
+    fun `a validity effect stops if a listener deletes the guild`() = withUser {
+        val expiry = Instant.parse("2030-07-14T09:00:00Z")
+        source.validity = expiry
+        allow = {
+            guilds.removeGuild(source)
+            true
+        }
+        guilds.expireAt(source, expiry.plusSeconds(60))
+        assertThat(source.validity).isEqualTo(expiry)
+    }
+
+    @Test
     fun `validity uses signed durations and cancellation leaves both fields untouched`() = withUser {
         val expiry = Instant.parse("2030-07-14T09:00:00Z")
         source.validity = expiry
-        source.shiftValidity(-1500)
+        guilds.shiftValidity(source, -1500)
         assertThat((events.single() as GuildExtendValidityEvent).extendTime).isEqualTo(Duration.ofMillis(-1500))
         assertThat(source.validity).isEqualTo(expiry.minusMillis(1500))
-        source.expireAt(expiry)
+        guilds.expireAt(source, expiry)
         source.changeLives(3)
         allow = { false }
-        source.shiftValidity(2000)
+        guilds.shiftValidity(source, 2000)
         source.changeLives(2)
         assertThat(source.validity).isEqualTo(expiry)
         assertThat(source.lives).isEqualTo(3)

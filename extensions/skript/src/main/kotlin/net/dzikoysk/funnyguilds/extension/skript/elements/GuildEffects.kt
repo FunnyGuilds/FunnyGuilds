@@ -52,14 +52,17 @@ internal fun Syntax.guildEffects(plugin: FunnyGuilds) {
     }
     val expiry = "(expiration|validity) [(date|time)]"
     effect("set $expiry of %object%['s] [guild] to %date%") {
-        plugin.activeGuild(this[0])?.expireAt(value<Date>(1)?.toInstant() ?: return@effect)
+        val guild = plugin.activeGuild(this[0]) ?: return@effect
+        plugin.guildManager.expireAt(guild, value<Date>(1)?.toInstant() ?: return@effect)
     }
     effect("add %timespan% to %object%['s] [guild] $expiry") {
         val span = value<Timespan>() ?: return@effect
-        plugin.activeGuild(this[1])?.shiftValidity(span.getAs(Timespan.TimePeriod.MILLISECOND))
+        val guild = plugin.activeGuild(this[1]) ?: return@effect
+        plugin.guildManager.shiftValidity(guild, span.getAs(Timespan.TimePeriod.MILLISECOND))
     }
     effect("remove %timespan% from %object%['s] [guild] $expiry") {
         val span = value<Timespan>() ?: return@effect
-        plugin.activeGuild(this[1])?.shiftValidity(-span.getAs(Timespan.TimePeriod.MILLISECOND))
+        val guild = plugin.activeGuild(this[1]) ?: return@effect
+        plugin.guildManager.shiftValidity(guild, -span.getAs(Timespan.TimePeriod.MILLISECOND))
     }
 }

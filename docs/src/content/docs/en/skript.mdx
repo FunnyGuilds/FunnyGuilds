@@ -128,6 +128,8 @@ Effects run on the server thread and use the `CONSOLE` cause. They are
 administrative operations. Check permissions in your script before exposing
 them to players. Changes can be vetoed by the corresponding FunnyGuilds events.
 Avoid running the same change inside its own event handler.
+If a `guild extend validity` listener changes the expiration date or deletes
+the guild, the pending effect stops and preserves the listener's change.
 
 | Pattern or example | Effect |
 |---|---|
