@@ -69,7 +69,9 @@ branch cannot silently change the contract described here.
    Each successfully parsed statement gets its own inputs and negation state.
    Evaluate inputs at execution time. Keep optional input slots intact. Check
    for deferred object literals before evaluating expressions. Group aliases in
-   the same registration and use the registry's inferred priority. Check new
+   the same registration. Use inferred priority unless expressions overlap.
+   Guild location properties use Skript's property priority so `guild at`
+   can consume the full location expression before a property matches. Check new
    patterns against Skript's own syntax, especially `set` and `delete`. Variables
    can change type between calls. Shared rank properties select the guild or
    player at execution time so the registration order cannot change the result.

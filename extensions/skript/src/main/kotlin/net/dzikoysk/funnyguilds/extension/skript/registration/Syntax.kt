@@ -10,6 +10,7 @@ import org.skriptlang.skript.bukkit.registration.BukkitSyntaxInfos
 import org.skriptlang.skript.registration.DefaultSyntaxInfos
 import org.skriptlang.skript.registration.SyntaxInfo
 import org.skriptlang.skript.registration.SyntaxRegistry
+import org.skriptlang.skript.util.Priority
 
 /** Share declarations across scripts, but supply a fresh adapter for each parsed statement. */
 internal class Syntax(addon: SkriptAddon) {
@@ -19,8 +20,9 @@ internal class Syntax(addon: SkriptAddon) {
     inline fun <reified T : Any> value(
         vararg patterns: String,
         events: List<Class<out Event>> = emptyList(),
+        priority: Priority? = null,
         crossinline read: Arguments.() -> T?
-    ) = expression(T::class.javaObjectType, patterns, events, single = true) {
+    ) = expression(T::class.javaObjectType, patterns, events, single = true, priority = priority) {
         read()?.let { arrayOf(it) } ?: emptyArray<T>()
     }
 
@@ -35,15 +37,16 @@ internal class Syntax(addon: SkriptAddon) {
         patterns: Array<out String>,
         events: List<Class<out Event>>,
         single: Boolean,
+        priority: Priority? = null,
         read: Arguments.() -> Array<T>
     ) {
         @Suppress("UNCHECKED_CAST")
         val type = RegisteredExpression::class.java as Class<RegisteredExpression<T>>
-        val info = DefaultSyntaxInfos.Expression.builder(type, result)
+        val builder = DefaultSyntaxInfos.Expression.builder(type, result)
             .supplier { RegisteredExpression(result, single, events, patterns, read) }
             .addPatterns(*patterns)
-            .build()
-        registry.register(SyntaxRegistry.EXPRESSION, info)
+        if (priority != null) builder.priority(priority)
+        registry.register(SyntaxRegistry.EXPRESSION, builder.build())
     }
 
     fun condition(

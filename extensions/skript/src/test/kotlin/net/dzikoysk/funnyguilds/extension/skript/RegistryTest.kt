@@ -105,6 +105,14 @@ class RegistryTest {
     }
 
     @Test
+    fun `guild at binds before a nested guild location property regardless of registry tie breaking`() {
+        val expressions = registry.syntaxes(SyntaxRegistry.EXPRESSION)
+        val lookup = expressions.single { "guild at [location] %location/block%" in it.patterns() }
+        val home = expressions.single { "%guild/string%['s] (home|base) [location]" in it.patterns() }
+        assertThat(lookup.priority().compareTo(home.priority())).isNegative()
+    }
+
+    @Test
     fun `one points expression dispatches on the current value of an untyped variable`() {
         val player = mockk<OfflinePlayer>()
         val user = mockk<User> { every { rank.points } returns 500 }

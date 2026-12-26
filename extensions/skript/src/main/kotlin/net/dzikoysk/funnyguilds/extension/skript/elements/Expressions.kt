@@ -1,5 +1,6 @@
 package net.dzikoysk.funnyguilds.extension.skript.elements
 
+import ch.njol.skript.expressions.base.PropertyExpression
 import ch.njol.skript.util.Date
 import ch.njol.skript.util.Timespan
 import java.time.Duration
@@ -58,14 +59,16 @@ internal fun Syntax.guildExpressions(plugin: FunnyGuilds) {
         plugin.guild(this[0])?.validity?.let { Timespan(Duration.between(Instant.now(), it).toMillis().coerceAtLeast(0)) }
     }
 
-    value<Location>(*guildProperties("(home|base) [location]")) { plugin.guild(this[0])?.home?.getOrNull()?.clone() }
-    value<Location>(*guildProperties("(endercrystal|core) [location]")) { plugin.guild(this[0])?.enderCrystal?.getOrNull()?.clone() }
-    value<Location>(*guildProperties("[region] (upper|up) (bound|point) [location]")) {
-        plugin.guild(this[0])?.region?.getOrNull()?.upperCorner
+    // Let "guild at" consume the whole location in "guild at {_g}'s home location".
+    fun locationProperty(property: String, read: Guild.() -> Location?) {
+        value<Location>(*guildProperties(property), priority = PropertyExpression.DEFAULT_PRIORITY) {
+            plugin.guild(this[0])?.read()
+        }
     }
-    value<Location>(*guildProperties("[region] (lower|down) (bound|point) [location]")) {
-        plugin.guild(this[0])?.region?.getOrNull()?.lowerCorner
-    }
+    locationProperty("(home|base) [location]") { home.getOrNull()?.clone() }
+    locationProperty("(endercrystal|core) [location]") { enderCrystal.getOrNull()?.clone() }
+    locationProperty("[region] (upper|up) (bound|point) [location]") { region.getOrNull()?.upperCorner }
+    locationProperty("[region] (lower|down) (bound|point) [location]") { region.getOrNull()?.lowerCorner }
     value<Number>(*guildProperties("[region] enlarge (level|lvl)")) { plugin.guild(this[0])?.region?.getOrNull()?.enlargementLevel }
     value<Number>(*guildProperties("[region] area")) {
         plugin.guild(this[0])?.region?.getOrNull()?.run { (upperX - lowerX).toLong() * (upperZ - lowerZ) }

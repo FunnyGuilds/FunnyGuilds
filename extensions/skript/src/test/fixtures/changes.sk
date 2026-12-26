@@ -24,6 +24,8 @@ test "FunnyGuilds guild changes":
 	assert {_g}'s points is 750 with "Expected the guild average"
 	assert {_g}'s region area is greater than 0 with "Missing region"
 	assert guild at {_g}'s home location is {_g} with "Wrong region lookup"
+	set {_home} to {_g}'s home location
+	assert (guild at {_home})'s home location is {_home} with "Wrong home after region lookup"
 	set {_before} to {_g}'s validity date
 	add 1 day to {_g}'s validity
 	assert {_g}'s validity date is greater than {_before} with "Failed to extend validity"
