@@ -1,0 +1,39 @@
+package net.dzikoysk.funnyguilds.extension.skript
+
+import kotlin.jvm.optionals.getOrNull
+import net.dzikoysk.funnyguilds.FunnyGuilds
+import net.dzikoysk.funnyguilds.guild.Guild
+import net.dzikoysk.funnyguilds.guild.GuildManager
+import net.dzikoysk.funnyguilds.user.User
+import org.bukkit.Bukkit
+import org.bukkit.Location
+import org.bukkit.OfflinePlayer
+import org.bukkit.block.Block
+
+internal fun FunnyGuilds.user(source: Any?): User? =
+    (source as? OfflinePlayer)?.let { userManager.findByPlayer(it).getOrNull() }
+
+internal fun FunnyGuilds.guild(source: Any?): Guild? = when (source) {
+    is Guild -> source
+    is OfflinePlayer -> user(source)?.guild?.getOrNull()
+    is Block -> guild(source.location)
+    is Location -> regionManager.findRegionAtLocation(source).getOrNull()?.guild
+    is String -> guildManager.findByName(source).or { guildManager.findByTag(source) }.getOrNull()
+    else -> null
+}
+
+// A pre-create event can expose a readable guild before registration. Mutations require a live instance.
+internal fun GuildManager.isCurrent(guild: Guild) = findByUuid(guild.uuid).getOrNull() === guild
+
+internal fun FunnyGuilds.activeGuild(source: Any?) = guild(source)?.takeIf(guildManager::isCurrent)
+
+internal fun User.offline() = Bukkit.getOfflinePlayer(uuid)
+internal fun User.online() = Bukkit.getPlayer(uuid)
+
+/** Player and location sources require the explicit guild keyword. */
+internal fun guildProperties(property: String) = arrayOf(
+    "%object%['s] guild['s] $property",
+    "%guild/string%['s] $property"
+)
+
+internal fun Number.asInt(): Int? = toDouble().takeIf { it in Int.MIN_VALUE.toDouble()..Int.MAX_VALUE.toDouble() }?.toInt()
