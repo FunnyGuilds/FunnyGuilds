@@ -8,9 +8,14 @@ import net.dzikoysk.funnyguilds.config.message.FunnyMessageDispatcher
 import net.dzikoysk.funnyguilds.config.message.MessageConfiguration
 import net.dzikoysk.funnyguilds.config.message.MessageService
 import net.dzikoysk.funnyguilds.data.DataPersistenceHandler
+import net.dzikoysk.funnyguilds.feature.command.InternalValidationException
+import net.dzikoysk.funnyguilds.feature.hooks.SkriptIntegration
 import net.dzikoysk.funnyguilds.listener.dynamic.DynamicListenerManager
+import org.bukkit.Server
 import org.bukkit.command.CommandSender
+import org.bukkit.plugin.Plugin
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
@@ -24,12 +29,48 @@ import org.mockito.Mockito.never
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
+import java.util.Optional
 import java.util.function.Consumer
 import java.util.function.Function
 
 class FunnyGuildsCommandTest {
 
     private val itemsError = "items.yml.guild-item-library.key.material: Invalid material: TYPO"
+
+    @Test
+    fun `skript diagnostics check permission before looking up the integration`() {
+        val command = FunnyGuildsCommand().apply { plugin = mock(FunnyGuilds::class.java) }
+        assertThrows(InternalValidationException::class.java) {
+            command.execute(mock(CommandSender::class.java), arrayOf("skript"))
+        }
+        verify(command.plugin, never()).skriptIntegration
+    }
+
+    @Test
+    fun `skript diagnostics use the host messages with and without a provider`() {
+        val command = FunnyGuildsCommand().apply {
+            plugin = mock(FunnyGuilds::class.java, RETURNS_DEEP_STUBS)
+            server = mock(Server::class.java, RETURNS_DEEP_STUBS)
+            messageService = mock(MessageService::class.java)
+        }
+        val sender = mock(CommandSender::class.java)
+        `when`(sender.hasPermission("funnyguilds.admin")).thenReturn(true)
+        val dispatcher = prepareDispatcher(command.messageService)
+        `when`(command.plugin.version.fullVersion).thenReturn("5.x")
+        `when`(command.server.version).thenReturn("Paper")
+        `when`(command.server.pluginManager.plugins).thenReturn(emptyArray<Plugin>())
+        val integration = mock(SkriptIntegration::class.java)
+        `when`(integration.version).thenReturn("2.17.2")
+        `when`(integration.addons).thenReturn(listOf("FunnyGuilds", "Other"))
+        `when`(command.plugin.skriptIntegration).thenReturn(Optional.empty(), Optional.of(integration))
+
+        command.execute(sender, arrayOf("skript"))
+        command.execute(sender, arrayOf("SKRIPT"))
+
+        assertEquals(listOf("skriptUnavailable", "skriptInfo"), sentMessageKeys(command.messageService, 2))
+        verify(dispatcher).with("{SKRIPT}", "2.17.2")
+        verify(dispatcher).with("{ADDONS}", "FunnyGuilds, Other")
+    }
 
     private fun prepareDispatcher(messageService: MessageService): FunnyMessageDispatcher {
         val dispatcher = mock(FunnyMessageDispatcher::class.java)

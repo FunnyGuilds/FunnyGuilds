@@ -2,8 +2,10 @@ package net.dzikoysk.funnyguilds.feature.command.user;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 import net.dzikoysk.funnycommands.stereotypes.FunnyCommand;
 import net.dzikoysk.funnycommands.stereotypes.FunnyComponent;
 import net.dzikoysk.funnyguilds.FunnyGuilds;
@@ -14,6 +16,7 @@ import net.dzikoysk.funnyguilds.shared.FunnyTask.AsyncFunnyTask;
 import net.dzikoysk.funnyguilds.shared.TimeUtils;
 import net.dzikoysk.funnyguilds.telemetry.FunnybinAsyncTask;
 import org.bukkit.command.CommandSender;
+import org.bukkit.plugin.Plugin;
 import org.panda_lang.utilities.inject.annotations.Inject;
 import static net.dzikoysk.funnyguilds.feature.command.DefaultValidation.when;
 
@@ -44,6 +47,9 @@ public final class FunnyGuildsCommand extends AbstractFunnyCommand {
             case "save-all":
                 this.saveAll(sender);
                 break;
+            case "skript":
+                this.skript(sender);
+                break;
             case "funnybin":
                 this.post(sender, args);
                 break;
@@ -60,6 +66,23 @@ public final class FunnyGuildsCommand extends AbstractFunnyCommand {
                 break;
         }
 
+    }
+
+    private void skript(CommandSender sender) {
+        when(!sender.hasPermission("funnyguilds.admin"), config -> config.permission);
+        this.plugin.getSkriptIntegration().ifPresentOrElse(
+                skript -> this.messageService.getMessage(config -> config.skriptInfo)
+                        .with("{VERSION}", this.plugin.getVersion().getFullVersion())
+                        .with("{SKRIPT}", skript.getVersion())
+                        .with("{JAVA}", Runtime.version().toString())
+                        .with("{SERVER}", this.server.getVersion())
+                        .with("{ADDONS}", String.join(", ", skript.getAddons()))
+                        .with("{PLUGINS}", Arrays.stream(this.server.getPluginManager().getPlugins())
+                                .map(Plugin::getName).sorted().collect(Collectors.joining(", ")))
+                        .receiver(sender)
+                        .send(),
+                () -> this.messageService.getMessage(config -> config.skriptUnavailable).receiver(sender).send()
+        );
     }
 
     private void saveAll(CommandSender sender) {
