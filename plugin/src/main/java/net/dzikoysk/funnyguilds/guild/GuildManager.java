@@ -39,8 +39,11 @@ public class GuildManager {
         return this.guildsMap.size();
     }
 
-    /** Call after validation and the pre-rename event. Both storage backends key records by name. */
-    public void renameGuild(DataModel dataModel, Guild guild, String name) {
+    /** A pre-event listener can remove this guild or claim the requested name before we commit. */
+    public boolean renameGuild(DataModel dataModel, Guild guild, String oldName, String name) {
+        if (this.guildsMap.get(guild.getUUID()) != guild || !guild.getName().equals(oldName) || this.nameExists(name)) {
+            return false;
+        }
         guild.getRegion().ifPresent(region -> {
             if (dataModel instanceof FlatDataModel flat) {
                 flat.getRegionFile(region).ifPresent(FunnyIOUtils::deleteFile);
@@ -58,6 +61,15 @@ public class GuildManager {
             DatabaseGuildSerializer.delete(guild);
         }
         guild.setName(name);
+        return true;
+    }
+
+    public boolean retagGuild(Guild guild, String oldTag, String tag) {
+        if (this.guildsMap.get(guild.getUUID()) != guild || !guild.getTag().equals(oldTag) || this.tagExists(tag)) {
+            return false;
+        }
+        guild.setTag(tag);
+        return true;
     }
 
     /**

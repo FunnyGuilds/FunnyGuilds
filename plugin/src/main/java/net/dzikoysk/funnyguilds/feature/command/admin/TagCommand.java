@@ -34,7 +34,9 @@ public final class TagCommand extends AbstractFunnyCommand {
             return;
         }
 
-        guild.setTag(tag);
+        if (!this.guildManager.retagGuild(guild, oldTag, tag)) {
+            return;
+        }
 
         FunnyFormatter formatter = new FunnyFormatter()
                 .register("{OLD_TAG}", oldTag)

@@ -38,7 +38,9 @@ public final class NameCommand extends AbstractFunnyCommand {
             return;
         }
 
-        this.guildManager.renameGuild(this.dataModel, guild, args[1]);
+        if (!this.guildManager.renameGuild(this.dataModel, guild, oldName, args[1])) {
+            return;
+        }
         this.messageService.getMessage(config -> config.adminNameChanged)
                 .with("{GUILD}", guild.getName())
                 .receiver(sender)
