@@ -1,0 +1,91 @@
+# Disposable server only. Start from the flat files in fixtures/data each time.
+on guild lives change:
+	if new lives is 7:
+		cancel event
+
+on guild pre rename:
+	if new name is "Vetoed":
+		cancel event
+
+on guild member join:
+	if {fgtest::veto} is true:
+		cancel event
+
+on player ranking points change:
+	if change is 6:
+		cancel event
+
+test "FunnyGuilds guild changes":
+	execute console command "fg skript"
+	set {_g} to guild with name "Foxes"
+	assert guild {_g} exists with "Missing seed guild"
+	assert {_g}'s tag is "FOX" with "Wrong guild tag"
+	assert {_g}'s name is "Foxes" with "Wrong guild name"
+	assert {_g}'s points is 750 with "Expected the guild average"
+	assert {_g}'s region area is greater than 0 with "Missing region"
+	assert guild at {_g}'s home location is {_g} with "Wrong region lookup"
+	set {_before} to {_g}'s validity date
+	add 1 day to {_g}'s validity
+	assert {_g}'s validity date is greater than {_before} with "Failed to extend validity"
+	set expiration date of {_g} to {_before}
+	assert {_g}'s validity date is {_before} with "Failed to restore validity"
+	assert {_g}'s lives is 3 with "Wrong starting lives"
+	set {_g}'s lives to 7
+	assert {_g}'s lives is 3 with "Cancellation was ignored"
+	add 2 lives to {_g}
+	assert {_g}'s lives is 5 with "Failed to add lives"
+	remove 2 lives from {_g}
+	assert {_g}'s lives is 3 with "Failed to remove lives"
+	set {_g}'s name to "Vetoed"
+	assert {_g}'s name is "Foxes" with "Rename was not cancelled"
+	set {_g}'s name to "Badgers"
+	assert guild with name "Badgers" is {_g} with "Failed to rename"
+	set {_g}'s name to "Foxes"
+	set {_g}'s tag to "CAT"
+	assert guild with tag "CAT" is {_g} with "Failed to retag"
+	set {_g}'s tag to "FOX"
+	set {_copy} to {_g}
+	delete {_copy}
+	assert {_copy} is not set with "Failed to clear variable"
+	assert guild {_g} exists with "Variable deletion removed a guild"
+
+test "FunnyGuilds member changes":
+	set {_g} to guild with tag "FOX"
+	set {_other} to guild with tag "OWL"
+	set {_owner} to {_g}'s owner
+	set {_members::*} to {_g}'s members
+	assert size of {_members::*} is 2 with "Expected two members"
+	remove {_owner} from {_members::*}
+	set {_p} to first element of {_members::*}
+	assert {_p} is in guild {_g} with "Missing player membership"
+	assert {_p}'s points is 500 with "Player points resolved as a guild average"
+	assert {_p}'s guild points is 750 with "Expected member's guild average"
+	add {_p} to {_g}'s deputies
+	assert {_p} is deputy with "Promotion failed"
+	set {fgtest::veto} to true
+	set {_p}'s guild to {_other}
+	delete {fgtest::veto}
+	assert {_p} is deputy with "Cancelled transfer lost deputy status"
+	set {_p}'s guild to {_other}
+	assert {_p} is in guild {_other} with "Transfer failed"
+	assert {_p} is not deputy with "Transferred player kept deputy status"
+	add {_p} to {_g}'s members
+	assert {_p} is in guild {_g} with "Return transfer failed"
+
+test "FunnyGuilds player changes":
+	set {_g} to guild with tag "OWL"
+	set {_p} to {_g}'s owner
+	assert {_p}'s points is 1000 with "Wrong starting points"
+	add 6 points to {_p}
+	assert {_p}'s points is 1000 with "Rank cancellation was ignored"
+	add 4 points to {_p}
+	assert {_p}'s points is 1004 with "Failed to add points"
+	set {_p}'s points to 1000
+	assert {_p}'s points is 1000 with "Failed to set points"
+
+test "FunnyGuilds save variables":
+	set {fgtest::guild} to guild with tag "OWL"
+	set {fgtest::origin} to "console" parsed as cause
+	assert {fgtest::guild}'s name is "Owls" with "Start with the original fixture data"
+	set {fgtest::guild}'s name to "Falcons"
+	assert guild with name "Falcons" is {fgtest::guild} with "Failed to rename saved guild"
