@@ -1,18 +1,12 @@
-package net.dzikoysk.funnyguilds.extension.skript
+package net.dzikoysk.funnyguilds.extension.skript.elements
 
-import net.dzikoysk.funnyguilds.config.sections.items.GuildItemSet
-import net.dzikoysk.funnyguilds.config.sections.items.ItemsConfiguration
+import net.dzikoysk.funnyguilds.FunnyGuilds
+import net.dzikoysk.funnyguilds.extension.skript.domain.creationSet
+import net.dzikoysk.funnyguilds.extension.skript.registration.Syntax
 import net.dzikoysk.funnyguilds.shared.bukkit.ItemUtils
 import org.bukkit.inventory.ItemStack
 
-/** Legacy VIP means the highest-priority permissioned set, independent of the current player. */
-internal fun ItemsConfiguration.creationSet(vip: Boolean): GuildItemSet {
-    val sets = setsSortedByPriority
-    if (vip) sets.firstOrNull { it.permission != null }?.let { return it }
-    return sets.firstOrNull { it.permission == null } ?: GuildItemSet()
-}
-
-internal fun Syntax.requirements() {
+internal fun Syntax.requirements(plugin: FunnyGuilds) {
     for (vip in listOf(false, true)) {
         val target = "(to create|for) guild" + if (vip) " [(for|with)] vip" else ""
         value<Number>("[required] (exp|experience) $target") { plugin.itemsConfiguration.creationSet(vip).requiredLevel }

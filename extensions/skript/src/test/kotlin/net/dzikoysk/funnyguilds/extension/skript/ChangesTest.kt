@@ -13,9 +13,23 @@ import net.dzikoysk.funnyguilds.event.FunnyEvent
 import net.dzikoysk.funnyguilds.event.guild.GuildExtendValidityEvent
 import net.dzikoysk.funnyguilds.event.guild.member.GuildMemberJoinEvent
 import net.dzikoysk.funnyguilds.event.guild.member.GuildMemberKickEvent
+import net.dzikoysk.funnyguilds.event.guild.member.GuildMemberLeaderEvent
 import net.dzikoysk.funnyguilds.event.guild.member.GuildMemberLeaveEvent
 import net.dzikoysk.funnyguilds.event.rank.AbstractRankEvent
 import net.dzikoysk.funnyguilds.event.rank.KillsChangeEvent
+import net.dzikoysk.funnyguilds.extension.skript.domain.Operation
+import net.dzikoysk.funnyguilds.extension.skript.domain.Stat
+import net.dzikoysk.funnyguilds.extension.skript.domain.asInt
+import net.dzikoysk.funnyguilds.extension.skript.domain.changeLives
+import net.dzikoysk.funnyguilds.extension.skript.domain.delta
+import net.dzikoysk.funnyguilds.extension.skript.domain.deputy
+import net.dzikoysk.funnyguilds.extension.skript.domain.expireAt
+import net.dzikoysk.funnyguilds.extension.skript.domain.join
+import net.dzikoysk.funnyguilds.extension.skript.domain.kick
+import net.dzikoysk.funnyguilds.extension.skript.domain.shiftValidity
+import net.dzikoysk.funnyguilds.extension.skript.domain.transferOwnership
+import net.dzikoysk.funnyguilds.extension.skript.elements.plural
+import net.dzikoysk.funnyguilds.extension.skript.elements.rankEvents
 import net.dzikoysk.funnyguilds.guild.Guild
 import net.dzikoysk.funnyguilds.guild.GuildManager
 import net.dzikoysk.funnyguilds.user.User
@@ -167,6 +181,22 @@ class ChangesTest {
         destination.owner = user
         assertThat(guilds.join(user, source)).isFalse()
         assertThat(destination.owner).isSameAs(user)
+    }
+
+    @Test
+    fun `only an accepted ownership transfer removes the deputy role`() = withUser { user ->
+        val owner = source.owner
+        assertThat(guilds.join(user, source)).isTrue()
+        source.deputy(user, true)
+        allow = { it !is GuildMemberLeaderEvent }
+        source.transferOwnership(user)
+        assertThat(source.owner).isSameAs(owner)
+        assertThat(source.deputies).contains(user)
+
+        allow = { true }
+        source.transferOwnership(user)
+        assertThat(source.owner).isSameAs(user)
+        assertThat(source.deputies).doesNotContain(user)
     }
 
     @Test

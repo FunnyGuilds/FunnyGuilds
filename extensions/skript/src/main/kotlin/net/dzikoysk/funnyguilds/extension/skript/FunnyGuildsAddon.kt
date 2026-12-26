@@ -3,9 +3,19 @@ package net.dzikoysk.funnyguilds.extension.skript
 import ch.njol.skript.Skript
 import ch.njol.skript.registrations.Classes
 import net.dzikoysk.funnyguilds.FunnyGuilds
+import net.dzikoysk.funnyguilds.extension.skript.elements.conditions
+import net.dzikoysk.funnyguilds.extension.skript.elements.eventValues
+import net.dzikoysk.funnyguilds.extension.skript.elements.events
+import net.dzikoysk.funnyguilds.extension.skript.elements.guildEffects
+import net.dzikoysk.funnyguilds.extension.skript.elements.guildExpressions
+import net.dzikoysk.funnyguilds.extension.skript.elements.membershipEffects
+import net.dzikoysk.funnyguilds.extension.skript.elements.playerExpressions
+import net.dzikoysk.funnyguilds.extension.skript.elements.rankEffects
+import net.dzikoysk.funnyguilds.extension.skript.elements.registerTypes
+import net.dzikoysk.funnyguilds.extension.skript.elements.requirements
+import net.dzikoysk.funnyguilds.extension.skript.registration.Syntax
 import net.dzikoysk.funnyguilds.feature.hooks.SkriptIntegration
 import org.skriptlang.skript.addon.SkriptAddon
-import org.skriptlang.skript.bukkit.lang.eventvalue.EventValueRegistry
 
 /** Loaded through the host's service contract only during server startup. */
 class FunnyGuildsAddon : SkriptIntegration {
@@ -26,17 +36,16 @@ class FunnyGuildsAddon : SkriptIntegration {
     }
 
     internal fun registerSyntax(plugin: FunnyGuilds, addon: SkriptAddon) {
-        val registry = addon.syntaxRegistry()
-        registerEvents(registry)
-        registerDefaults(addon.registry(EventValueRegistry::class.java))
-        Syntax(plugin, registry).apply {
+        with(Syntax(addon)) {
+            events()
             eventValues()
-            guildExpressions()
-            playerExpressions()
-            requirements()
-            conditions()
-            guildEffects()
-            rankEffects()
+            guildExpressions(plugin)
+            playerExpressions(plugin)
+            requirements(plugin)
+            conditions(plugin)
+            membershipEffects(plugin)
+            guildEffects(plugin)
+            rankEffects(plugin)
         }
     }
 }

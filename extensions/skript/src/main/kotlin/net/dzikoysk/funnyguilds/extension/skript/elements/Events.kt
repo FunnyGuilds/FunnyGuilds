@@ -1,6 +1,5 @@
-package net.dzikoysk.funnyguilds.extension.skript
+package net.dzikoysk.funnyguilds.extension.skript.elements
 
-import ch.njol.skript.lang.util.SimpleEvent
 import net.dzikoysk.funnyguilds.event.guild.GuildBanEvent
 import net.dzikoysk.funnyguilds.event.guild.GuildBaseChangeEvent
 import net.dzikoysk.funnyguilds.event.guild.GuildBuyLifeEvent
@@ -44,9 +43,7 @@ import net.dzikoysk.funnyguilds.event.rank.DeathsChangeEvent
 import net.dzikoysk.funnyguilds.event.rank.KillsChangeEvent
 import net.dzikoysk.funnyguilds.event.rank.LogoutsChangeEvent
 import net.dzikoysk.funnyguilds.event.rank.PointsChangeEvent
-import org.bukkit.event.Event
-import org.skriptlang.skript.bukkit.registration.BukkitSyntaxInfos
-import org.skriptlang.skript.registration.SyntaxRegistry
+import net.dzikoysk.funnyguilds.extension.skript.registration.Syntax
 
 internal val rankEvents = mapOf(
     "points" to PointsChangeEvent::class.java,
@@ -56,20 +53,7 @@ internal val rankEvents = mapOf(
     "logouts" to LogoutsChangeEvent::class.java
 )
 
-/** Reuse Bukkit's event object, including its cancellation state. No synthetic event dispatch. */
-internal fun registerEvents(registry: SyntaxRegistry) {
-    fun on(type: Class<out Event>, vararg patterns: String) {
-        val name = type.simpleName.removeSuffix("Event").replace(Regex("(?<=[a-z])(?=[A-Z])"), " ")
-        val info = BukkitSyntaxInfos.Event.builder(SimpleEvent::class.java, name)
-            .supplier { SimpleEvent(name) }
-            .addEvent(type)
-            .addPatterns(*patterns)
-            .addSince("5.0.1")
-            .addDescription("Fires when FunnyGuilds dispatches ${type.simpleName}.")
-            .build()
-        registry.register(BukkitSyntaxInfos.Event.KEY, info)
-    }
-
+internal fun Syntax.events() {
     on(GuildPreCreateEvent::class.java, "guild pre( |-)(create|creation)")
     on(GuildCreateEvent::class.java, "guild (create|creation)")
     on(GuildDeleteEvent::class.java, "guild (delete|deletion)")

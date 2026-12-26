@@ -1,4 +1,4 @@
-package net.dzikoysk.funnyguilds.extension.skript
+package net.dzikoysk.funnyguilds.extension.skript.domain
 
 import kotlin.jvm.optionals.getOrNull
 import net.dzikoysk.funnyguilds.FunnyGuilds
@@ -14,34 +14,7 @@ import net.dzikoysk.funnyguilds.guild.Guild
 import net.dzikoysk.funnyguilds.guild.GuildManager
 import net.dzikoysk.funnyguilds.user.User
 
-internal fun Syntax.membershipEffects() {
-    val target = "%object%['s] [guild]['s]"
-    effect("set $PLAYER guild to %object%", "add %offlineplayer% to $target members") {
-        val user = plugin.user(this[0]) ?: return@effect
-        val destination = plugin.guild(this[1]) ?: return@effect
-        if (plugin.guildManager.join(user, destination)) plugin.refresh(user)
-    }
-    effect("remove %offlineplayer% from $target members") {
-        val user = plugin.user(this[0]) ?: return@effect
-        val guild = plugin.activeGuild(this[1]) ?: return@effect
-        if (guild.kick(user)) plugin.refresh(user)
-    }
-    effect("set $target owner to %offlineplayer%") {
-        val guild = plugin.activeGuild(this[0]) ?: return@effect
-        val user = plugin.user(this[1]) ?: return@effect
-        if (!guild.canMove(user) || !handle(GuildMemberLeaderEvent(CONSOLE, null, guild, user)) || !guild.canMove(user)) return@effect
-        guild.removeDeputy(user)
-        guild.owner = user
-    }
-    effect("add %offlineplayer% to $target deputies") {
-        plugin.activeGuild(this[1])?.deputy(plugin.user(this[0]) ?: return@effect, true)
-    }
-    effect("remove %offlineplayer% from $target deputies") {
-        plugin.activeGuild(this[1])?.deputy(plugin.user(this[0]) ?: return@effect, false)
-    }
-}
-
-private fun FunnyGuilds.refresh(user: User) {
+internal fun FunnyGuilds.refreshNameTag(user: User) {
     individualNameTagManager.ifPresent { scheduleFunnyTasks(ScoreboardGlobalUpdateUserSyncTask(it, user)) }
 }
 
@@ -62,6 +35,12 @@ internal fun GuildManager.join(user: User, destination: Guild): Boolean {
 }
 
 private fun Guild.canMove(user: User) = user.guild.getOrNull() === this && isMember(user) && !isOwner(user)
+
+internal fun Guild.transferOwnership(user: User) {
+    if (!canMove(user) || !handle(GuildMemberLeaderEvent(CONSOLE, null, this, user)) || !canMove(user)) return
+    removeDeputy(user)
+    owner = user
+}
 
 internal fun Guild.kick(user: User): Boolean {
     if (!canMove(user) || !handle(GuildMemberKickEvent(CONSOLE, null, this, user)) || !canMove(user)) return false

@@ -86,11 +86,26 @@ branch cannot silently change the contract described here.
    Define each type's display name in `funnyguilds/skript/default.lang` and load
    the addon's language file before registering the classes.
 
-To extend a family, add a declaration to the corresponding `Syntax` extension
-function. A single value uses `value<T>` and returns `null` when absent; a list
-uses `values<T>` and returns an empty collection. Do not retain evaluated
-arguments in the shared registration. Keep state changes and event sequencing
-in the domain functions, where they can be exercised separately.
+### Where to make changes
+
+`FunnyGuildsAddon` wires the following packages together at startup:
+
+- [`registration`](src/main/kotlin/net/dzikoysk/funnyguilds/extension/skript/registration)
+  contains `Syntax`, the builders for expressions, conditions, effects and
+  events, and the adapters that resolve arguments for each invocation. It
+  takes a `SkriptAddon` and has no dependency on the FunnyGuilds plugin API.
+- [`elements`](src/main/kotlin/net/dzikoysk/funnyguilds/extension/skript/elements)
+  defines the patterns, event bindings, types and serializers. Add syntax
+  to the corresponding `Syntax` extension function here. A single value uses
+  `value<T>` and returns `null` when absent. A list uses `values<T>` and
+  returns an empty collection. Pass the plugin to declarations that need it.
+- [`domain`](src/main/kotlin/net/dzikoysk/funnyguilds/extension/skript/domain)
+  handles lookups, validation, mutations and event sequencing. Keep these
+  operations independent of Skript so they can be tested directly.
+
+For example, `elements/MembershipEffects.kt` resolves the arguments for
+`set ... owner to ...`. `domain/Membership.kt` checks membership, dispatches
+the cancellable event and rechecks membership before changing the owner.
 
 ## Verification
 
@@ -102,7 +117,8 @@ Run from the repository root:
 ./gradlew build
 ```
 
-The module runs JUnit Jupiter directly. `RegistryTest` creates `Skript.of(...)`,
+The module uses JUnit Jupiter and MockK. `SyntaxTest` exercises the registration
+API without the plugin. `RegistryTest` creates `Skript.of(...)`,
 registers an addon and exercises real syntax and event value registries,
 suppliers, parser context, pattern compilation and evaluation. It supplies
 the type table normally installed by the server. Other tests cover lookups,

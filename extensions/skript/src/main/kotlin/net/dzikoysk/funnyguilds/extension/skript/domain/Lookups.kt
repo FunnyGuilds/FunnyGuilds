@@ -1,7 +1,9 @@
-package net.dzikoysk.funnyguilds.extension.skript
+package net.dzikoysk.funnyguilds.extension.skript.domain
 
 import kotlin.jvm.optionals.getOrNull
 import net.dzikoysk.funnyguilds.FunnyGuilds
+import net.dzikoysk.funnyguilds.config.sections.items.GuildItemSet
+import net.dzikoysk.funnyguilds.config.sections.items.ItemsConfiguration
 import net.dzikoysk.funnyguilds.guild.Guild
 import net.dzikoysk.funnyguilds.guild.GuildManager
 import net.dzikoysk.funnyguilds.user.User
@@ -30,10 +32,11 @@ internal fun FunnyGuilds.activeGuild(source: Any?) = guild(source)?.takeIf(guild
 internal fun User.offline() = Bukkit.getOfflinePlayer(uuid)
 internal fun User.online() = Bukkit.getPlayer(uuid)
 
-/** Player and location sources require the explicit guild keyword. */
-internal fun guildProperties(property: String) = arrayOf(
-    "%object%['s] guild['s] $property",
-    "%guild/string%['s] $property"
-)
+/** Legacy VIP means the highest-priority permissioned set, independent of the current player. */
+internal fun ItemsConfiguration.creationSet(vip: Boolean): GuildItemSet {
+    val sets = setsSortedByPriority
+    if (vip) sets.firstOrNull { it.permission != null }?.let { return it }
+    return sets.firstOrNull { it.permission == null } ?: GuildItemSet()
+}
 
 internal fun Number.asInt(): Int? = toDouble().takeIf { it in Int.MIN_VALUE.toDouble()..Int.MAX_VALUE.toDouble() }?.toInt()

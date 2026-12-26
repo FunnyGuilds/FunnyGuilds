@@ -1,4 +1,4 @@
-package net.dzikoysk.funnyguilds.extension.skript
+package net.dzikoysk.funnyguilds.extension.skript.domain
 
 import net.dzikoysk.funnyguilds.event.FunnyEvent.EventCause.CONSOLE
 import net.dzikoysk.funnyguilds.event.SimpleEventHandler
@@ -21,8 +21,6 @@ internal enum class Stat(
     DEATH(UserRank::getDeaths, UserRank::setDeaths, { user, delta -> DeathsChangeEvent(CONSOLE, user, user, delta) }),
     ASSIST(UserRank::getAssists, UserRank::setAssists, { user, delta -> AssistsChangeEvent(CONSOLE, user, user, delta) }),
     LOGOUT(UserRank::getLogouts, UserRank::setLogouts, { user, delta -> LogoutsChangeEvent(CONSOLE, user, user, delta) });
-
-    val plural = name.lowercase() + "s"
 
     fun apply(user: User, operation: Operation, amount: Int) {
         val delta = operation.delta(read(user.rank), amount) ?: return
@@ -51,22 +49,5 @@ internal enum class Operation {
         SET -> (amount.toLong() - current).asInt()
         ADD -> amount
         REMOVE -> (-amount.toLong()).asInt()
-    }
-}
-
-internal fun Syntax.rankEffects() {
-    fun Arguments.changeRank(stat: Stat, operation: Operation, playerIndex: Int, amountIndex: Int) {
-        val amount = value<Number>(amountIndex)?.asInt() ?: return
-        val user = plugin.user(this[playerIndex]) ?: return
-        stat.apply(user, operation, amount)
-    }
-
-    for (stat in Stat.entries) {
-        val units = "%number% ${stat.name.lowercase()}[s]"
-        effect("add $units to $PLAYER_RANK") { changeRank(stat, Operation.ADD, 1, 0) }
-        effect("remove $units from $PLAYER_RANK") { changeRank(stat, Operation.REMOVE, 1, 0) }
-        effect("set [(number|amount) of] $PLAYER_RANK ${stat.plural} to %number%") {
-            changeRank(stat, Operation.SET, 0, 1)
-        }
     }
 }

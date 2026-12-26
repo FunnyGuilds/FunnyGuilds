@@ -1,6 +1,11 @@
-package net.dzikoysk.funnyguilds.extension.skript
+package net.dzikoysk.funnyguilds.extension.skript.elements
 
 import kotlin.jvm.optionals.getOrNull
+import net.dzikoysk.funnyguilds.FunnyGuilds
+import net.dzikoysk.funnyguilds.extension.skript.domain.activeGuild
+import net.dzikoysk.funnyguilds.extension.skript.domain.guild
+import net.dzikoysk.funnyguilds.extension.skript.domain.user
+import net.dzikoysk.funnyguilds.extension.skript.registration.Syntax
 import net.dzikoysk.funnyguilds.feature.protection.GuildProtectionPermission
 import net.dzikoysk.funnyguilds.feature.protection.ProtectionSystem
 import net.dzikoysk.funnyguilds.guild.Guild
@@ -12,7 +17,7 @@ private const val ONLINE = "[player] %player%"
 private const val NOT = "is(n't| not)"
 private const val CANNOT = "(can't|cannot|can not)"
 
-internal fun Syntax.conditions() {
+internal fun Syntax.conditions(plugin: FunnyGuilds) {
     condition("$USER has guild", "$USER (does not|doesn't) have guild") { plugin.user(this[0])?.hasGuild() == true }
     condition("$USER is deputy", "$USER $NOT deputy") { plugin.user(this[0])?.isDeputy == true }
     condition("$USER is [guild( |-)]owner", "$USER $NOT [guild( |-)]owner") { plugin.user(this[0])?.isOwner == true }

@@ -1,4 +1,4 @@
-package net.dzikoysk.funnyguilds.extension.skript
+package net.dzikoysk.funnyguilds.extension.skript.elements
 
 import kotlin.jvm.optionals.getOrNull
 import net.dzikoysk.funnyguilds.event.FunnyEvent
@@ -21,29 +21,22 @@ import net.dzikoysk.funnyguilds.event.guild.GuildTagChangeEvent
 import net.dzikoysk.funnyguilds.event.guild.ally.GuildAllyEvent
 import net.dzikoysk.funnyguilds.event.guild.member.GuildMemberEvent
 import net.dzikoysk.funnyguilds.event.rank.AbstractRankEvent
+import net.dzikoysk.funnyguilds.extension.skript.domain.delta
+import net.dzikoysk.funnyguilds.extension.skript.domain.online
+import net.dzikoysk.funnyguilds.extension.skript.registration.Syntax
 import net.dzikoysk.funnyguilds.guild.Guild
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Location
 import org.bukkit.block.Block
 import org.bukkit.entity.Player
-import org.bukkit.event.Event
-import org.skriptlang.skript.bukkit.lang.eventvalue.EventValue
-import org.skriptlang.skript.bukkit.lang.eventvalue.EventValueRegistry
-
-internal fun registerDefaults(registry: EventValueRegistry) {
-    registry.register(EventValue.simple(FunnyEvent::class.java, Player::class.java) { it.doer.getOrNull()?.online() })
-    registry.register(EventValue.simple(GuildRoleChangeEvent::class.java, Player::class.java) { it.actor?.online() })
-    registry.register(EventValue.simple(GuildEvent::class.java, Guild::class.java, GuildEvent::getGuild))
-    registry.register(EventValue.simple(GuildRoleChangeEvent::class.java, Guild::class.java, GuildRoleChangeEvent::getGuild))
-    registry.register(EventValue.simple(FunnyEvent::class.java, FunnyEvent.EventCause::class.java, FunnyEvent::getEventCause))
-}
-
-private inline fun <reified E : Event, reified T : Any> Syntax.field(
-    pattern: String,
-    crossinline read: E.() -> T?
-) = value<T>(pattern, events = listOf(E::class.java)) { (event as E).read() }
 
 internal fun Syntax.eventValues() {
+    defaultValue<FunnyEvent, Player> { doer.getOrNull()?.online() }
+    defaultValue<GuildRoleChangeEvent, Player> { actor?.online() }
+    defaultValue<GuildEvent, Guild> { guild }
+    defaultValue<GuildRoleChangeEvent, Guild> { guild }
+    defaultValue<FunnyEvent, FunnyEvent.EventCause> { eventCause }
+
     field<FunnyEvent, FunnyEvent.EventCause>("[event-]cause") { eventCause }
     value<Player>("doer", events = listOf(FunnyEvent::class.java, GuildRoleChangeEvent::class.java)) {
         when (val e = event) {

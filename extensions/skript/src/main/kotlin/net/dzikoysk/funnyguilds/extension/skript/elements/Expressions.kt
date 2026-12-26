@@ -1,10 +1,19 @@
-package net.dzikoysk.funnyguilds.extension.skript
+package net.dzikoysk.funnyguilds.extension.skript.elements
 
 import ch.njol.skript.util.Date
 import ch.njol.skript.util.Timespan
 import java.time.Duration
 import java.time.Instant
 import kotlin.jvm.optionals.getOrNull
+import net.dzikoysk.funnyguilds.FunnyGuilds
+import net.dzikoysk.funnyguilds.extension.skript.domain.Stat
+import net.dzikoysk.funnyguilds.extension.skript.domain.asInt
+import net.dzikoysk.funnyguilds.extension.skript.domain.guild
+import net.dzikoysk.funnyguilds.extension.skript.domain.offline
+import net.dzikoysk.funnyguilds.extension.skript.domain.online
+import net.dzikoysk.funnyguilds.extension.skript.domain.user
+import net.dzikoysk.funnyguilds.extension.skript.registration.Arguments
+import net.dzikoysk.funnyguilds.extension.skript.registration.Syntax
 import net.dzikoysk.funnyguilds.guild.Guild
 import net.dzikoysk.funnyguilds.guild.GuildRank
 import net.dzikoysk.funnyguilds.rank.DefaultTops
@@ -14,7 +23,7 @@ import org.bukkit.Location
 import org.bukkit.OfflinePlayer
 import org.bukkit.entity.Player
 
-internal fun Syntax.guildExpressions() {
+internal fun Syntax.guildExpressions(plugin: FunnyGuilds) {
     values<Guild>("[all] guilds [list]") { plugin.guildManager.guilds }
     value<Guild>("guild (from|with) name %string%") { value<String>()?.let { plugin.guildManager.findByName(it).getOrNull() } }
     value<Guild>("guild (from|with) tag %string%") { value<String>()?.let { plugin.guildManager.findByTag(it).getOrNull() } }
@@ -67,28 +76,25 @@ internal fun Syntax.guildExpressions() {
     }
 }
 
-internal const val PLAYER = "%offlineplayer%['s]"
-internal const val PLAYER_RANK = "$PLAYER [(rank|ranking)]"
-
-// Skript variables are untyped when a script is parsed. Register each shared property once
-// and dispatch on its actual value, otherwise registry iteration order decides whose rank wins.
-private fun Syntax.rankProperty(
-    property: String,
-    player: Arguments.(UserRank) -> Number,
-    guild: Arguments.(GuildRank) -> Number
-) {
-    value<Number>("%object%['s] guild['s] $property") {
-        plugin.guild(this[0])?.rank?.let { guild(it) } ?: 0
+internal fun Syntax.playerExpressions(plugin: FunnyGuilds) {
+    // Skript variables are untyped when a script is parsed. Register each shared property once
+    // and dispatch on its actual value, otherwise registry iteration order decides whose rank wins.
+    fun rankProperty(
+        property: String,
+        player: Arguments.(UserRank) -> Number,
+        guild: Arguments.(GuildRank) -> Number
+    ) {
+        value<Number>("%object%['s] guild['s] $property") {
+            plugin.guild(this[0])?.rank?.let { guild(it) } ?: 0
+        }
+        value<Number>("%offlineplayer/guild/string%['s] $property") {
+            when (val source = this[0]) {
+                is OfflinePlayer -> plugin.user(source)?.rank?.let { player(it) }
+                else -> plugin.guild(source)?.rank?.let { guild(it) }
+            } ?: 0
+        }
     }
-    value<Number>("%offlineplayer/guild/string%['s] $property") {
-        when (val source = this[0]) {
-            is OfflinePlayer -> plugin.user(source)?.rank?.let { player(it) }
-            else -> plugin.guild(source)?.rank?.let { guild(it) }
-        } ?: 0
-    }
-}
 
-internal fun Syntax.playerExpressions() {
     value<Guild>("$PLAYER guild") { plugin.guild(this[0]) }
     val rank = "[(rank|ranking)]"
     val amount = "[(amount|count)]"

@@ -1,4 +1,4 @@
-package net.dzikoysk.funnyguilds.extension.skript
+package net.dzikoysk.funnyguilds.extension.skript.elements
 
 import ch.njol.skript.classes.ClassInfo
 import ch.njol.skript.classes.Parser
