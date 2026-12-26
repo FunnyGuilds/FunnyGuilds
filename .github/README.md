@@ -64,6 +64,7 @@
 Wykrywane automatycznie po instalacji:
 
 - **PlaceholderAPI** - placeholdery FunnyGuilds dostępne dla każdego innego pluginu
+- [**Skript**](https://funnyguilds.dzikoysk.net/skript/) - wbudowana obsługa gildii, rankingów i zdarzeń w skryptach
 - **Vault** - ekonomia i sprawdzanie uprawnień graczy offline
 - **WorldGuard i WorldEdit** - własne flagi WorldGuard i wklejanie schematów
 - **dynmap** - markery terenów gildii na mapie
@@ -115,6 +116,7 @@ Wykrywane automatycznie po instalacji:
 Picked up automatically when installed:
 
 - **PlaceholderAPI** - FunnyGuilds placeholders available to every other plugin
+- [**Skript**](https://funnyguilds.dzikoysk.net/en/skript/) - built-in guild, ranking and event syntax for scripts
 - **Vault** - economy and offline-player permission checks
 - **WorldGuard & WorldEdit** - custom WorldGuard flags and schematic pasting
 - **dynmap** - guild territory markers on the web map

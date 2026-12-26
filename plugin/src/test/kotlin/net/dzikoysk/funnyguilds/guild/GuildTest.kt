@@ -40,6 +40,26 @@ class GuildTest : FunnyGuildsSpec() {
     }
 
     @Test
+    fun `loaded guilds can change members deputies and relations`() {
+        val guild = Guild("Foxes", "FOX")
+        val other = Guild("Owls", "OWL")
+        val user = userManager.createFake(UUID.randomUUID(), "Player")
+        guild.setMembers(setOf(user))
+        guild.setDeputies(setOf(user))
+        guild.setAllies(setOf(other))
+        guild.setEnemies(emptySet())
+
+        guild.removeMember(user)
+        guild.removeAlly(other)
+        guild.addEnemy(other)
+
+        assertFalse(guild.isMember(user))
+        assertFalse(guild.isDeputy(user))
+        assertFalse(guild.isAlly(other))
+        assertTrue(guild.isEnemy(other))
+    }
+
+    @Test
     fun `guild heart lives should not go below zero`() {
         val guild = Guild("guild1", "TEST1")
 

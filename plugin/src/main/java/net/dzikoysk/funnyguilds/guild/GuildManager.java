@@ -10,8 +10,10 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import net.dzikoysk.funnyguilds.FunnyGuilds;
 import net.dzikoysk.funnyguilds.config.PluginConfiguration;
+import net.dzikoysk.funnyguilds.data.DataModel;
 import net.dzikoysk.funnyguilds.data.database.SQLDataModel;
 import net.dzikoysk.funnyguilds.data.database.serializer.DatabaseGuildSerializer;
+import net.dzikoysk.funnyguilds.data.database.serializer.DatabaseRegionSerializer;
 import net.dzikoysk.funnyguilds.data.flat.FlatDataModel;
 import net.dzikoysk.funnyguilds.feature.scoreboard.ScoreboardGlobalUpdateUserSyncTask;
 import net.dzikoysk.funnyguilds.nms.heart.GuildEntityHelper;
@@ -35,6 +37,39 @@ public class GuildManager {
 
     public int countGuilds() {
         return this.guildsMap.size();
+    }
+
+    /** A pre-event listener can remove this guild or claim the requested name before we commit. */
+    public boolean renameGuild(DataModel dataModel, Guild guild, String oldName, String name) {
+        if (this.guildsMap.get(guild.getUUID()) != guild || !guild.getName().equals(oldName) || this.nameExists(name)) {
+            return false;
+        }
+        guild.getRegion().ifPresent(region -> {
+            if (dataModel instanceof FlatDataModel flat) {
+                flat.getRegionFile(region).ifPresent(FunnyIOUtils::deleteFile);
+            }
+            else if (dataModel instanceof SQLDataModel) {
+                DatabaseRegionSerializer.delete(region);
+            }
+            region.setName(name);
+        });
+
+        if (dataModel instanceof FlatDataModel flat) {
+            flat.getGuildFile(guild).ifPresent(FunnyIOUtils::deleteFile);
+        }
+        else if (dataModel instanceof SQLDataModel) {
+            DatabaseGuildSerializer.delete(guild);
+        }
+        guild.setName(name);
+        return true;
+    }
+
+    public boolean retagGuild(Guild guild, String oldTag, String tag) {
+        if (this.guildsMap.get(guild.getUUID()) != guild || !guild.getTag().equals(oldTag) || this.tagExists(tag)) {
+            return false;
+        }
+        guild.setTag(tag);
+        return true;
     }
 
     /**

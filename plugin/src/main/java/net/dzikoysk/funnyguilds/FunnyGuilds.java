@@ -29,6 +29,7 @@ import net.dzikoysk.funnyguilds.feature.command.ExtensionCommandRegistry;
 import net.dzikoysk.funnyguilds.feature.diplomacy.GuildDiplomacyService;
 import net.dzikoysk.funnyguilds.feature.purchase.GuildPurchaseService;
 import net.dzikoysk.funnyguilds.feature.hooks.HookManager;
+import net.dzikoysk.funnyguilds.feature.hooks.SkriptIntegration;
 import net.dzikoysk.funnyguilds.feature.items.GuildItemRequirementChecker;
 import net.dzikoysk.funnyguilds.feature.items.GuildItemSetService;
 import net.dzikoysk.funnyguilds.feature.invitation.ally.AllyInvitationList;
@@ -607,6 +608,10 @@ public class FunnyGuilds extends JavaPlugin {
 
     public FunnyGuildsVersion getVersion() {
         return this.version;
+    }
+
+    public Optional<SkriptIntegration> getSkriptIntegration() {
+        return this.hookManager.getSkript();
     }
 
     public File getPluginDataFolder() {

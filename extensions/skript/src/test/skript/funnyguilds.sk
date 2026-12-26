@@ -1,0 +1,51 @@
+# Run in Skript test mode on a disposable server with an empty FunnyGuilds data directory.
+test "FunnyGuilds guild lookup":
+	set {_missing} to guild with tag "ZZX"
+	assert {_missing} is not set with "Unexpected guild on the empty server"
+	set {_guilds::*} to all guilds
+	assert size of {_guilds::*} is 0 with "Unexpected guilds on the empty server"
+	set {_first} to guild in position 1 of "avg_points" top
+	assert {_first} is not set with "An empty leaderboard has no first place"
+
+test "FunnyGuilds values":
+	set {_cause} to "console" parsed as cause
+	assert {_cause} is set with "Expected a cause"
+	assert "%{_cause}%" is "CONSOLE" with "Wrong cause representation"
+	set {_cost} to required money for guild
+	assert {_cost} is set with "Missing guild cost"
+	set {_level} to required exp for guild with vip
+	assert {_level} is set with "Missing VIP level"
+	set {_plain} to "ordinary variable"
+	assert {_plain} exists with "Guild condition intercepted a variable"
+	assert guild {_plain} does not exist with "Found a nonexistent guild"
+	delete {_plain}
+	assert {_plain} is not set with "Guild deletion intercepted a variable"
+
+# Compile against stock Skript as well as the addon. Never invoke this function.
+function fgSyntaxCheck(p: player, g: guild):
+	if {_p} has guild:
+		set {_members::*} to {_p}'s guild online members
+		set {_tag} to {_g}'s tag
+		set {_place} to {_p}'s ranking position of "assists"
+		set {_pos} to guild at location of {_p}
+	if {_p} can build at location of {_p}:
+		set {_p}'s points to 4
+		add 1 assist to {_p}
+		remove 1 logout from {_p}
+	if {_g} is not banned:
+		set {_g}'s lives to 3
+		add 1 day to {_g}'s validity
+		add {_p} to {_g}'s members
+		remove {_p} from {_g}'s deputies
+
+on guild pre chat:
+	set {_input} to chat message
+	set {_receivers::*} to receivers
+
+on guild rename:
+	set {_before} to old name
+	set {_after} to new name
+
+on player ranking kills change:
+	set {_delta} to change
+	set {_target} to affected player

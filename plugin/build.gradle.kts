@@ -46,6 +46,7 @@ dependencies {
     implementation(project(":extensions:api"))
     implementation(project(":extensions:gui"))
     implementation(project(":extensions:guild-panel"))
+    runtimeOnly(project(":extensions:skript"))
 
     val java25NmsModules = setOf(
         ":nms:v26_1_1",
@@ -63,6 +64,7 @@ dependencies {
     implementation("net.dzikoysk:funnycommands:0.8.0")
 
     /* std */
+    implementation(kotlin("stdlib"))
     val expressible = "1.3.6"
     api("org.panda-lang:expressible:$expressible")
 
@@ -172,6 +174,7 @@ tasks.withType<ShadowJar> {
         exclude(dependency("org.mariadb.jdbc:mariadb-java-client:.*"))
         exclude(dependency("com.github.stefvanschie.inventoryframework:IF:.*"))
         exclude(project(":extensions:guild-panel"))
+        exclude(project(":extensions:skript"))
 
         // nms implementation modules are not referenced in the project but are required at runtime
         parent!!.project(":nms").subprojects.forEach {
