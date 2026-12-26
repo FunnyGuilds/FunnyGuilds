@@ -1,0 +1,208 @@
+---
+title: Skript
+description: Install the built-in Skript integration, migrate from FunnySkAddon, and use guilds, rankings, requirements and events in scripts.
+---
+
+FunnyGuilds includes the Skript integration. A server without Skript can run the
+same FunnyGuilds jar. Scripts can read and change real server data, so only
+install scripts from people you trust.
+
+## Installation and migration
+
+1. Back up your scripts, Skript variables and FunnyGuilds data. Stop the server.
+2. Remove the standalone FunnySkAddon jar. If it is installed, FunnyGuilds skips
+   the bundled integration to avoid registering the same syntax twice.
+3. Install FunnyGuilds and [Skript 2.17.2](https://github.com/SkriptLang/Skript/releases/tag/2.17.2)
+   in `plugins/`. Use a Paper version supported by both. The integration checks
+   for Skript 2.17.2 or newer at startup.
+4. Start the server and run `/fg skript` (`/funnyguilds skript`) as an
+   administrator. It shows the versions of FunnyGuilds, Skript, Java and the
+   server, plus registered addons and installed plugins.
+5. Save the example below as `plugins/Skript/scripts/guild-check.sk`, run
+   `/sk reload guild-check` and try `/myguild` in game.
+
+```text
+command /myguild:
+    trigger:
+        if player does not have guild:
+            send "You have no guild."
+            stop
+        set {_g} to player's guild
+        set {_online::*} to {_g}'s online members
+        send "%{_g}'s tag%: %size of {_online::*}% online"
+```
+
+`/fg skript` replaces `/fsa` and `/funnyskaddon`. Grant `funnyguilds.admin`
+only to administrators: it also permits other administrative actions.
+The old `funnyskaddon.cmd` and `funnyskaddon.update.check` permissions and
+standalone config are unused. Updates ship with FunnyGuilds. Use `/fg check`
+and the existing `update-info` and `update-nightly-info` settings.
+
+To turn off the integration, add `Skript` to `disabled-hooks` in `config.yml`
+and restart. `/fg reload` does not register or unregister syntax. If `/fg skript`
+reports an inactive integration, check the startup log for a missing or outdated
+Skript, a duplicate addon or a conflicting `guild` or `cause` type.
+
+## Finding a guild
+
+| Expression | Result |
+|---|---|
+| `player's guild` | The player's membership, even outside the territory. |
+| `guild at player's location` | The guild controlling the player's current location, regardless of membership. |
+| `guild at {_location}` or `guild at target block` | The guild whose region contains the location or block. |
+| `guild with name "Foxes"` or `guild from tag "FOX"` | An exact name or tag lookup. `with` and `from` are interchangeable. |
+| `guild name from tag "FOX"` | The name as text. Also accepts `with tag`. |
+| `all guilds` | A list of guilds. `guilds list` also works. |
+
+Use `if {_g} is set:` before dereferencing a lookup which may fail. A `guild`
+value displays its name. Stored values refer to the guild by UUID across renames.
+A replacement with the same name does not inherit the previous identity.
+Use `if guild {_g} exists:` to verify that a stored guild is still registered.
+Effects ignore references to deleted guilds.
+
+In the tables below, `G` stands for a guild expression, for example `{_g}`,
+`player's guild` or `"FOX" guild`. A text source checks the exact name first,
+then the exact tag. Use `guild with tag` to disambiguate. A player source
+selects membership, a block or location selects its region.
+
+## Guild properties
+
+| Expression | Result |
+|---|---|
+| `G's name`, `G's tag` | Text. |
+| `G's owner` or `G's leader` | Offline player. |
+| `G's members`, `G's deputies` | Lists including offline players. |
+| `G's online members`, `G's online deputies` | Lists of online players, excluding vanished players. |
+| `G's allies` | List of guilds. |
+| `G's pvp`, `G's lives` | Boolean and remaining guild lives. |
+| `G's born date`, `G's validity date` | Creation and expiration dates. |
+| `G's validity time` | Remaining timespan, zero after expiry. |
+| `G's home location`, `G's core location` | Base and end crystal positions, if present. Aliases: `base`, `endercrystal`. |
+| `G's region lower bound`, `G's region upper bound` | Opposite corners. `down`/`up` and `point` also work. |
+| `G's region area`, `G's enlarge level` | Horizontal span X times span Z, and the enlargement level. |
+| `players in G's region` | Players in the region, including visitors. |
+| `G's points`, `G's kills`, `G's deaths`, `G's kdr` | Member averages for the first three, and the guild kill/death ratio. |
+
+## Player statistics and leaderboards
+
+Read `player's points`, `player's kills`, `player's deaths`, `player's assists`,
+`player's logouts` or `player's kdr` (`kills to deaths ratio`). The subject can
+also be an offline player. Missing statistics and unranked positions return zero.
+Lookups by position are one-based and can return no result.
+
+```text
+set {_first} to guild in position 1
+set {_killer} to player in position 1 of "kills" top
+set {_place} to player's ranking position of "assists"
+set {_guildPlace} to player's guild position of "wars_won"
+```
+
+The default ranking is `points` for players and `avg_points` for guilds.
+Use a registered ranking ID, e.g. `kills`, `deaths`, `assists`, `logouts`,
+`kdr`, `kda`, `avg_kills`, `wars_won` or `war_streak`. Positions reflect
+the latest [ranking recalculation](/en/rankings-combat/).
+
+## Conditions
+
+Use `is not`, `does not`, `cannot` or `disabled` to negate the corresponding
+check. PvP checks accept `on` and `off` too.
+
+| Example | What it checks |
+|---|---|
+| `player has guild`, `player is in guild "FOX"` | Any membership or a specific guild. |
+| `player is guild owner`, `player is deputy` | Role in the player's guild. |
+| `player is in any guild region`, `player is in guild "FOX" region` | Current physical position. |
+| `{_location} is in G's region` | Position inside a specific region. |
+| `guild {_g} exists`, `G is banned` | Resolution and ban status. |
+| `G can be attacked`, `G can build` | Attack protection and the guild's build lock. |
+| `player can build at {_location}` | FunnyGuilds block placement rules, including the build lock. Other plugins can still prevent placement. |
+| `region at {_location} is protected` | Guild heart interaction protection. |
+| `G's pvp is enabled` | Friendly fire within the guild. |
+| `allies pvp is enabled` | Global ally damage setting. |
+| `G's ally pvp with {_other} is enabled` | Both guilds have enabled PvP with each other. |
+
+## Changes
+
+Effects run on the server thread and use the `CONSOLE` cause. They are
+administrative operations. Check permissions in your script before exposing
+them to players. Changes can be vetoed by the corresponding FunnyGuilds events.
+Avoid running the same change inside its own event handler.
+
+| Pattern or example | Effect |
+|---|---|
+| `add player to G's members`, `set player's guild to G` | Join or transfer a non-owner. A veto of leave or join preserves the original membership. |
+| `remove player from G's members` | Kick a member other than the owner. |
+| `add player to G's deputies`, `remove player from G's deputies` | Promote or demote a member. |
+| `set G's owner to player` | Transfer ownership to a member. |
+| `set G's name to "Foxes"`, `set G's tag to "FOX"` | Change a unique, valid name or tag. |
+| `set G's home location to location of player` | Set the base. |
+| `set enlarge level of G to 2` | Set an existing region's level within the configured range. |
+| `add 2 lives to G`, `remove 1 life from G`, `set G's lives to 5` | Adjust or replace guild lives. |
+| `add 1 day to G's validity`, `remove 1 hour from G's validity` | Shift the expiration time. |
+| `set expiration date of G to {_date}` | Set the exact expiration date. `validity` also works. |
+| `delete guild {_g}` | Permanently delete the guild. Use `delete {_g}` only to clear a variable. |
+| `add 3 points to player`, `remove 1 kill from player`, `set player's assists to 2` | All three operations support points, kills, deaths, assists and logouts. |
+
+## Configured costs
+
+```text
+set {_items::*} to required items to create guild
+set {_levels} to required exp for guild with vip
+set {_price} to required money for guild
+set {_join::*} to items to join guild
+set {_enlarge::*} to items to enlarge guild
+set {_extend::*} to items for extension of guild validity
+set {_base::*} to items to teleport guild home
+```
+
+Creation items, experience levels and money come from the highest-priority
+unrestricted set in `items.yml`. Append `with vip` to select the highest-priority
+permissioned set, falling back to the default. These are configuration lookups,
+independent of a player's actual permissions. Enlargement returns the whole
+configured list. The legacy validity spelling is `items for extension guild validity`.
+
+## Events
+
+Prefix each trigger with `on` and end it with `:`. A slash in the table lists
+separate alternatives. `guild` returns the event guild. `player` or `doer`
+is the online actor, which may be unset for console, system and offline actions.
+`cause` is `ADMIN`, `CONSOLE`, `SYSTEM`, `USER`, `COMBAT` or `UNKNOWN`.
+Role changes expose the guild and actor only. Explosions and rank events have
+no event guild.
+
+| Triggers | Additional values |
+|---|---|
+| `guild pre create`, `guild create`, `guild delete` | `created guild`, `deleted guild` |
+| `guild ban`, `guild unban` | `reason` and `time` in milliseconds on ban |
+| `guild pre rename`, `guild rename` | `old name`, `new name` |
+| `guild pre tag change`, `guild tag change` | `old tag`, `new tag` |
+| `guild pre chat`, `guild chat` | `chat message` (plain input), `chat type` (`PRIVATE`, `ALLY`, `ALL`), `receivers` (guilds) |
+| `guild role change`, `guild war win` | Event guild, the winner for a war |
+| `guild base change`, `guild move` | `new base location` or `new location` |
+| `guild region enter`, `guild region leave`, `guild enlarge` | `entered guild`, `left guild`, `enlarged guild` |
+| `guild extend validity` | `extend time` in milliseconds, signed |
+| `guild heart interact`, `guild buy life` | Event guild |
+| `guild heart lives change`, `guild lives change`, `guild life gain` | `new lives` |
+| `guild entity explode` | `affected blocks` |
+| `guild send ally invite`, `guild accept ally invite`, `guild revoke ally invite`, `guild break ally` | `ally` or `allied-guild` |
+| `guild member invite`, `guild member accept invite`, `guild member revoke invite` | `member` when online |
+| `guild member join`, `guild member leave`, `guild member kick`, `guild member deputy`, `guild member leader` | `member` when online |
+| `points change`, `kills change`, `deaths change`, `assists change`, `logouts change` | `change` (signed delta), `affected player` when online. In combat kills, the actor is the killer and the affected player is the victim. |
+| `combat points change` | Actor and affected player for the combined combat result |
+
+Use the **pre** event to veto creation, chat, rename or tag changes. Cancelling
+the corresponding notification cannot undo the action. `guild role change` is
+also a notification. Cancel before any wait in the script.
+
+```text
+on guild pre chat:
+    if chat message contains "example.invalid":
+        cancel event
+
+on guild rename:
+    send "Renamed %old name% to %new name%" to console
+
+on player ranking points change:
+    if affected player is set:
+        send "Points delta: %change%" to affected player
+```

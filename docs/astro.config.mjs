@@ -108,6 +108,7 @@ export default defineConfig({
             { slug: 'worldguard-worldedit' },
             { slug: 'vault' },
             { slug: 'placeholderapi' },
+            { slug: 'skript' },
             { slug: 'dynmap' },
             { slug: 'decentholograms' },
           ],

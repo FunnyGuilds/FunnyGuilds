@@ -1,0 +1,211 @@
+---
+title: Skript
+description: Instalacja wbudowanej integracji, migracja z FunnySkAddon, gildie, ranking, koszty i zdarzenia w skryptach.
+---
+
+Obsługa Skript jest częścią FunnyGuilds. Ten sam plik jar działa na serwerze
+bez Skript. Skrypty mogą zmieniać dane serwera, dlatego instaluj je wyłącznie
+z zaufanych źródeł.
+
+## Instalacja i migracja
+
+1. Zrób kopię skryptów, zmiennych Skript i danych FunnyGuilds. Zatrzymaj serwer.
+2. Usuń plik jar FunnySkAddon. Gdy jest zainstalowany, FunnyGuilds pomija
+   rejestrację integracji, aby uniknąć konfliktu składni.
+3. Umieść FunnyGuilds i [Skript 2.17.2](https://github.com/SkriptLang/Skript/releases/tag/2.17.2)
+   w katalogu `plugins/`. Wybierz wersję Paper obsługiwaną przez oba pluginy.
+   Przy starcie integracja wymaga Skript w wersji co najmniej 2.17.2.
+4. Uruchom serwer i jako administrator wpisz `/fg skript` (`/funnyguilds skript`).
+   Zobaczysz wersje FunnyGuilds, Skript, Javy i serwera, a także listę
+   zarejestrowanych dodatków i zainstalowanych pluginów.
+5. Zapisz przykład jako `plugins/Skript/scripts/guild-check.sk`, wpisz
+   `/sk reload guild-check` i sprawdź w grze komendę `/myguild`.
+
+```text
+command /myguild:
+    trigger:
+        if player does not have guild:
+            send "Nie masz gildii."
+            stop
+        set {_g} to player's guild
+        set {_online::*} to {_g}'s online members
+        send "%{_g}'s tag%: %size of {_online::*}% online"
+```
+
+Komendę `/fsa` (`/funnyskaddon`) zastępuje `/fg skript`. Uprawnienie
+`funnyguilds.admin` daje też dostęp do innych działań administracyjnych,
+więc nadaj je wyłącznie administratorom. Integracja nie korzysta ze starej
+konfiguracji ani z `funnyskaddon.cmd` i `funnyskaddon.update.check`. Aktualizuje
+się razem z FunnyGuilds. Do sprawdzania aktualizacji służą `/fg check` oraz
+opcje `update-info` i `update-nightly-info`.
+
+Aby wyłączyć integrację, dodaj `Skript` do `disabled-hooks` w `config.yml`
+i uruchom serwer ponownie. `/fg reload` nie zmienia rejestracji składni.
+Gdy `/fg skript` zgłasza nieaktywną integrację, sprawdź log startowy.
+Przyczyną może być brak Skript, zbyt stara wersja, obecność FunnySkAddon
+lub konflikt typów `guild` i `cause` z innym dodatkiem.
+
+## Wyszukiwanie gildii
+
+| Wyrażenie | Wynik |
+|---|---|
+| `player's guild` | Gildia gracza, również poza jej terenem. |
+| `guild at player's location` | Gildia kontrolująca teren pod graczem, niezależnie od członkostwa. |
+| `guild at {_location}` lub `guild at target block` | Gildia, do której należy teren w danym miejscu. |
+| `guild with name "Foxes"` lub `guild from tag "FOX"` | Wyszukiwanie po dokładnej nazwie lub tagu. Możesz zamienić `with` na `from`. |
+| `guild name from tag "FOX"` | Nazwa jako tekst. Działa też `with tag`. |
+| `all guilds` | Lista gildii. Działa też `guilds list`. |
+
+Jeśli wyszukiwanie może nie zwrócić wyniku, użyj `if {_g} is set:`.
+Wartość typu `guild` wyświetla nazwę gildii. Gildie zapisane w zmiennych
+są identyfikowane przez UUID, więc zmiana nazwy zachowuje powiązanie.
+Użyj `if guild {_g} exists:`, aby sprawdzić, czy zapisana gildia nadal istnieje.
+Efekty ignorują odwołania do usuniętych gildii.
+Nowa gildia o tej samej nazwie ma inną tożsamość.
+
+W tabelach `G` oznacza wyrażenie wskazujące gildię, np. `{_g}`,
+`player's guild` lub `"FOX" guild`. Dla tekstu najpierw sprawdzana jest
+dokładna nazwa, potem tag. Aby szukać wyłącznie po tagu, użyj `guild with tag`.
+Gracz wskazuje swoją gildię, a blok lub lokalizacja wskazują teren.
+
+## Właściwości gildii
+
+| Wyrażenie | Wynik |
+|---|---|
+| `G's name`, `G's tag` | Tekst. |
+| `G's owner` lub `G's leader` | Lider, również offline. |
+| `G's members`, `G's deputies` | Listy członków i zastępców, także offline. |
+| `G's online members`, `G's online deputies` | Gracze online z pominięciem ukrytych. |
+| `G's allies` | Lista sojuszników. |
+| `G's pvp`, `G's lives` | Stan PvP i liczba żyć gildii. |
+| `G's born date`, `G's validity date` | Daty utworzenia i wygaśnięcia. |
+| `G's validity time` | Pozostały czas ważności, zero po wygaśnięciu. |
+| `G's home location`, `G's core location` | Lokalizacje bazy i kryształu, o ile istnieją. Aliasy: `base`, `endercrystal`. |
+| `G's region lower bound`, `G's region upper bound` | Przeciwległe rogi terenu. Działają też `down`/`up` oraz `point`. |
+| `G's region area`, `G's enlarge level` | Iloczyn rozpiętości terenu w osiach X i Z oraz poziom powiększenia. |
+| `players in G's region` | Wszyscy gracze na terenie, także goście. |
+| `G's points`, `G's kills`, `G's deaths`, `G's kdr` | Średnie członków dla pierwszych trzech statystyk i stosunek zabójstw do śmierci gildii. |
+
+## Statystyki i rankingi
+
+Dla graczy, również offline, możesz odczytać `player's points`, `player's kills`,
+`player's deaths`, `player's assists`, `player's logouts` i `player's kdr`
+(`kills to deaths ratio`). Brak statystyk lub miejsca w rankingu daje zero.
+Pozycje liczone są od jedynki. Wyszukiwanie po pozycji może nie zwrócić wyniku.
+
+```text
+set {_first} to guild in position 1
+set {_killer} to player in position 1 of "kills" top
+set {_place} to player's ranking position of "assists"
+set {_guildPlace} to player's guild position of "wars_won"
+```
+
+Domyślny ranking graczy to `points`, a gildii `avg_points`. Podaj identyfikator
+zarejestrowanego rankingu, np. `kills`, `deaths`, `assists`, `logouts`, `kdr`,
+`kda`, `avg_kills`, `wars_won` lub `war_streak`. Pozycje pochodzą z ostatniego
+[przeliczenia rankingu](/rankings-combat/).
+
+## Warunki
+
+Do zaprzeczeń służą `is not`, `does not`, `cannot` lub `disabled`.
+W warunkach PvP możesz też użyć `on` i `off`.
+
+| Przykład | Co sprawdza |
+|---|---|
+| `player has guild`, `player is in guild "FOX"` | Członkostwo w dowolnej lub wskazanej gildii. |
+| `player is guild owner`, `player is deputy` | Rola w gildii gracza. |
+| `player is in any guild region`, `player is in guild "FOX" region` | Bieżące położenie gracza. |
+| `{_location} is in G's region` | Położenie na wskazanym terenie. |
+| `guild {_g} exists`, `G is banned` | Istnienie gildii i stan bana. |
+| `G can be attacked`, `G can build` | Ochrona przed atakiem i blokada budowania. |
+| `player can build at {_location}` | Zasady stawiania bloków FunnyGuilds, w tym blokada budowania. Inne pluginy nadal mogą zabronić budowania. |
+| `region at {_location} is protected` | Ochrona obszaru serca gildii przed interakcjami. |
+| `G's pvp is enabled` | PvP wewnątrz gildii. |
+| `allies pvp is enabled` | Globalna opcja obrażeń między sojusznikami. |
+| `G's ally pvp with {_other} is enabled` | Obie gildie włączyły wzajemne PvP. |
+
+## Zmiany
+
+Efekty wykonują się na głównym wątku serwera z przyczyną `CONSOLE`.
+To działania administracyjne. Sprawdź uprawnienia w skrypcie, zanim udostępnisz
+je graczom. Zmianę można zablokować przez odpowiednie zdarzenie FunnyGuilds.
+Unikaj wywoływania tej samej zmiany w jej własnym zdarzeniu.
+
+| Składnia lub przykład | Działanie |
+|---|---|
+| `add player to G's members`, `set player's guild to G` | Dodanie gracza lub przeniesienie go z innej gildii. Nie działa na lidera. Anulowanie wyjścia lub dołączenia zachowuje poprzednie członkostwo. |
+| `remove player from G's members` | Wyrzucenie członka z wyjątkiem lidera. |
+| `add player to G's deputies`, `remove player from G's deputies` | Nadanie lub odebranie zastępcy. |
+| `set G's owner to player` | Przekazanie przywództwa członkowi gildii. |
+| `set G's name to "Foxes"`, `set G's tag to "FOX"` | Zmiana na poprawną i wolną nazwę lub tag. |
+| `set G's home location to location of player` | Ustawienie bazy. |
+| `set enlarge level of G to 2` | Zmiana poziomu istniejącego terenu w granicach konfiguracji. |
+| `add 2 lives to G`, `remove 1 life from G`, `set G's lives to 5` | Dodawanie, odejmowanie i ustawianie żyć gildii. |
+| `add 1 day to G's validity`, `remove 1 hour from G's validity` | Zmiana czasu ważności. |
+| `set expiration date of G to {_date}` | Ustawienie daty wygaśnięcia. Działa też `validity`. |
+| `delete guild {_g}` | Trwałe usunięcie gildii. Do wyczyszczenia zmiennej użyj `delete {_g}`. |
+| `add 3 points to player`, `remove 1 kill from player`, `set player's assists to 2` | Wszystkie trzy operacje obsługują punkty, zabójstwa, śmierci, asysty i wylogowania. |
+
+## Koszty z konfiguracji
+
+```text
+set {_items::*} to required items to create guild
+set {_levels} to required exp for guild with vip
+set {_price} to required money for guild
+set {_join::*} to items to join guild
+set {_enlarge::*} to items to enlarge guild
+set {_extend::*} to items for extension of guild validity
+set {_base::*} to items to teleport guild home
+```
+
+Przedmioty, poziomy doświadczenia i kwota za założenie gildii pochodzą
+z zestawu bez uprawnienia o najwyższym priorytecie w `items.yml`. Dopisek
+`with vip` wybiera zestaw wymagający uprawnienia o najwyższym priorytecie.
+Gdy go brakuje, używany jest domyślny. Te wyrażenia odczytują konfigurację
+niezależnie od uprawnień gracza. Koszt powiększenia zwraca całą listę.
+Działa też starsza pisownia `items for extension guild validity`.
+
+## Zdarzenia
+
+Dodaj `on` przed nazwą i `:` na końcu. `guild` zwraca gildię ze zdarzenia.
+`player` lub `doer` to wykonawca online. Może go brakować dla konsoli, systemu
+lub gracza offline. `cause` przyjmuje `ADMIN`, `CONSOLE`, `SYSTEM`, `USER`,
+`COMBAT` lub `UNKNOWN`. Zmiana ról udostępnia tylko gildię i wykonawcę.
+Zdarzenia wybuchu oraz rankingu nie wskazują gildii.
+
+| Zdarzenia | Dodatkowe wartości |
+|---|---|
+| `guild pre create`, `guild create`, `guild delete` | `created guild`, `deleted guild` |
+| `guild ban`, `guild unban` | Przy banie `reason` i `time` w milisekundach |
+| `guild pre rename`, `guild rename` | `old name`, `new name` |
+| `guild pre tag change`, `guild tag change` | `old tag`, `new tag` |
+| `guild pre chat`, `guild chat` | `chat message` (tekst wejściowy), `chat type` (`PRIVATE`, `ALLY`, `ALL`), `receivers` (gildie) |
+| `guild role change`, `guild war win` | Gildia ze zdarzenia, przy wojnie zwycięzca |
+| `guild base change`, `guild move` | `new base location` lub `new location` |
+| `guild region enter`, `guild region leave`, `guild enlarge` | `entered guild`, `left guild`, `enlarged guild` |
+| `guild extend validity` | `extend time` w milisekundach ze znakiem |
+| `guild heart interact`, `guild buy life` | Gildia ze zdarzenia |
+| `guild heart lives change`, `guild lives change`, `guild life gain` | `new lives` |
+| `guild entity explode` | `affected blocks` |
+| `guild send ally invite`, `guild accept ally invite`, `guild revoke ally invite`, `guild break ally` | `ally` lub `allied-guild` |
+| `guild member invite`, `guild member accept invite`, `guild member revoke invite` | `member`, jeśli jest online |
+| `guild member join`, `guild member leave`, `guild member kick`, `guild member deputy`, `guild member leader` | `member`, jeśli jest online |
+| `points change`, `kills change`, `deaths change`, `assists change`, `logouts change` | `change` (zmiana ze znakiem), `affected player` dla gracza online. Przy zabójstwie wykonawca to zabójca, a `affected player` to ofiara. |
+| `combat points change` | Wykonawca i gracz, którego dotyczy wynik walki |
+
+Aby zablokować założenie gildii, wiadomość, zmianę nazwy lub tagu, użyj
+zdarzenia **pre**. Anulowanie powiadomienia po akcji nie cofnie jej skutków.
+`guild role change` też jest powiadomieniem. Anuluj zdarzenie przed `wait`.
+
+```text
+on guild pre chat:
+    if chat message contains "example.invalid":
+        cancel event
+
+on guild rename:
+    send "Zmiana nazwy z %old name% na %new name%" to console
+
+on player ranking points change:
+    if affected player is set:
+        send "Zmiana punktów: %change%" to affected player
+```
