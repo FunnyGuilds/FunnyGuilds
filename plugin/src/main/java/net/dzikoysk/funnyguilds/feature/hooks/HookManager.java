@@ -29,6 +29,7 @@ public class HookManager {
 
     private final FunnyGuilds plugin;
     private final Map<String, CompletableHook<?>> pluginHooks = new HashMap<>();
+    private Optional<SkriptIntegration> skript = Optional.empty();
 
     public HookManager(FunnyGuilds plugin) {
         this.plugin = plugin;
@@ -62,6 +63,13 @@ public class HookManager {
 
         this.setupHook("dynmap", true, pluginName -> new DynmapHook(pluginName, this.plugin), true)
                 .subscribe(hook -> DYNMAP = hook);
+
+        this.setupHook("Skript", true, name -> new SkriptHook(this.plugin), false)
+                .subscribe(hook -> this.skript = hook.map(SkriptHook::getIntegration));
+    }
+
+    public Optional<SkriptIntegration> getSkript() {
+        return this.skript;
     }
 
     public <T extends PluginHook> Completable<Optional<T>> setupHook(String pluginName, boolean requireEnabled,

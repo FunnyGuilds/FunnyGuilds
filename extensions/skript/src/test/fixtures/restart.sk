@@ -1,0 +1,10 @@
+# Replace changes.sk with this file for the next startup. Keep the same data and variables.
+test "FunnyGuilds restore variables":
+	assert {fgtest::guild} is set with "Guild missing on restart"
+	assert "%{fgtest::origin}%" is "CONSOLE" with "Cause missing on restart"
+	assert guild with name "Falcons" is {fgtest::guild} with "Incorrect guild restored after rename"
+	assert guild with name "Owls" is not set with "Old guild survived the rename"
+	set {fgtest::guild}'s name to "Owls"
+	delete {fgtest::guild}
+	delete {fgtest::origin}
+	assert guild with name "Owls" is set with "Deleting a variable removed the restored guild"

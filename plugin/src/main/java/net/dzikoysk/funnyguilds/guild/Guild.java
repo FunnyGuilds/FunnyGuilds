@@ -2,7 +2,6 @@ package net.dzikoysk.funnyguilds.guild;
 
 import java.time.Instant;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -222,8 +221,15 @@ public class Guild extends AbstractMutableEntity {
         return this.members.contains(user);
     }
 
+    // Loaders resolve names into unmodifiable sets. Loaded guilds need the same mutable state as new guilds.
+    private static <T> Set<T> mutableCopy(Set<T> values) {
+        Set<T> copy = ConcurrentHashMap.newKeySet();
+        copy.addAll(values);
+        return copy;
+    }
+
     public void setMembers(Set<User> members) {
-        this.members = Collections.synchronizedSet(members);
+        this.members = mutableCopy(members);
         this.markChanged();
     }
 
@@ -252,7 +258,7 @@ public class Guild extends AbstractMutableEntity {
     }
 
     public void setDeputies(Set<User> users) {
-        this.deputies = users;
+        this.deputies = mutableCopy(users);
         this.markChanged();
     }
 
@@ -295,7 +301,7 @@ public class Guild extends AbstractMutableEntity {
     }
 
     public void setAllies(Set<Guild> guilds) {
-        this.allies = guilds;
+        this.allies = mutableCopy(guilds);
         this.markChanged();
     }
 
@@ -333,7 +339,7 @@ public class Guild extends AbstractMutableEntity {
     }
 
     public void setEnemies(Set<Guild> guilds) {
-        this.enemies = guilds;
+        this.enemies = mutableCopy(guilds);
         this.markChanged();
     }
 

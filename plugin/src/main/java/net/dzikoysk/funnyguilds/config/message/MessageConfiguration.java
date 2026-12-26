@@ -190,6 +190,7 @@ public class MessageConfiguration extends OkaeriConfig implements MessageReposit
             "&b/funnyguilds (reload|rl) &7- przeladuj plugin",
             "&b/funnyguilds (update|check) &7- sprawdz dostepnosc aktualizacji",
             "&b/funnyguilds save-all &7- zapisz wszystko",
+            "&b/funnyguilds skript &7- informacje o integracji ze Skript",
             "&b/funnyguilds funnybin &7- zapisz konfigurację online (~ usprawnia pomoc na &ahttps://github.com/FunnyGuilds/FunnyGuilds/issues>&7)"
     );
 
@@ -772,6 +773,14 @@ public class MessageConfiguration extends OkaeriConfig implements MessageReposit
     );
 
     public SendableMessage funnyguildsVersion = ChatHolder.message("&7FunnyGuilds &b{VERSION} &7by &bFunnyGuilds Team");
+
+    public SendableMessage skriptUnavailable = ChatHolder.message("&cIntegracja ze Skript jest nieaktywna. Sprawdz konfiguracje i log startowy.");
+    public SendableMessage skriptInfo = ChatHolder.message(
+            "&7FunnyGuilds &b{VERSION} &7by FunnyGuilds Team &8| &bhttps://github.com/FunnyGuilds/FunnyGuilds",
+            "&7Skript: &b{SKRIPT} &8| &7Java: &b{JAVA} &8| &7Serwer: &b{SERVER}",
+            "&7Dodatki Skript: &b{ADDONS}",
+            "&7Pluginy: &b{PLUGINS}"
+    );
 
     @Comment("")
     @Comment("<------- FunnyBin Messages -------> #")
