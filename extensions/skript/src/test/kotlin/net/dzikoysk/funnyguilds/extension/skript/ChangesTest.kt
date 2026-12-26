@@ -1,5 +1,8 @@
 package net.dzikoysk.funnyguilds.extension.skript
 
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkStatic
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -21,43 +24,35 @@ import org.assertj.core.api.Assertions.assertThat
 import org.bukkit.Bukkit
 import org.bukkit.plugin.PluginManager
 import org.junit.jupiter.api.Test
-import org.mockito.ArgumentMatchers.any
-import org.mockito.Mockito.doAnswer
-import org.mockito.Mockito.mock
-import org.mockito.Mockito.mockStatic
-import org.mockito.Mockito.`when`
 
 class ChangesTest {
-    private val guilds = GuildManager(mock(PluginConfiguration::class.java))
+    private val settings = mockk<PluginConfiguration>().apply {
+        playerNameMaxLength = 16
+        playerNameRegex = FunnyPattern("[a-zA-Z]+")
+    }
+    private val guilds = GuildManager(settings)
     private val source = guilds.addGuild(Guild("Foxes", "FOX"))
     private val destination = guilds.addGuild(Guild("Owls", "OWL"))
     private val events = mutableListOf<FunnyEvent>()
     private var allow: (FunnyEvent) -> Boolean = { true }
 
     private fun withUser(block: (User) -> Unit) {
-        val config = mock(PluginConfiguration::class.java)
-        config.playerNameMaxLength = 16
-        config.playerNameRegex = FunnyPattern("[a-zA-Z]+")
-        val plugin = mock(FunnyGuilds::class.java)
-        `when`(plugin.pluginConfiguration).thenReturn(config)
-        mockStatic(FunnyGuilds::class.java).use { host ->
-            host.`when`<FunnyGuilds> { FunnyGuilds.getInstance() }.thenReturn(plugin)
-            val users = UserManager(config)
+        val host = mockk<FunnyGuilds> { every { pluginConfiguration } returns settings }
+        val manager = mockk<PluginManager>()
+        every { manager.callEvent(any<FunnyEvent>()) } answers {
+            val event = firstArg<FunnyEvent>()
+            events += event
+            if (!allow(event)) event.isCancelled = true
+        }
+        mockkStatic(FunnyGuilds::class, Bukkit::class) {
+            every { FunnyGuilds.getInstance() } returns host
+            every { Bukkit.isPrimaryThread() } returns true
+            every { Bukkit.getPluginManager() } returns manager
+
+            val users = UserManager(settings)
             source.owner = users.createFake(UUID.randomUUID(), "Leader")
             destination.owner = users.createFake(UUID.randomUUID(), "Other")
-            val user = users.createFake(UUID.randomUUID(), "Player")
-            val manager = mock(PluginManager::class.java)
-            doAnswer { call ->
-                val event = call.getArgument<FunnyEvent>(0)
-                events += event
-                if (!allow(event)) event.isCancelled = true
-                null
-            }.`when`(manager).callEvent(any(FunnyEvent::class.java))
-            mockStatic(Bukkit::class.java).use { bukkit ->
-                bukkit.`when`<Boolean> { Bukkit.isPrimaryThread() }.thenReturn(true)
-                bukkit.`when`<PluginManager> { Bukkit.getPluginManager() }.thenReturn(manager)
-                block(user)
-            }
+            block(users.createFake(UUID.randomUUID(), "Player"))
         }
     }
 

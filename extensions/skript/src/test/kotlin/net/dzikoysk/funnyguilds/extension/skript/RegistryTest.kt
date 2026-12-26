@@ -10,6 +10,9 @@ import ch.njol.skript.registrations.Classes
 import ch.njol.skript.util.Date
 import ch.njol.skript.util.Timespan
 import ch.njol.util.Kleenean
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkStatic
 import java.util.Optional
 import net.dzikoysk.funnyguilds.FunnyGuilds
 import net.dzikoysk.funnyguilds.event.FunnyEvent.EventCause
@@ -18,7 +21,6 @@ import net.dzikoysk.funnyguilds.event.guild.GuildPreRenameEvent
 import net.dzikoysk.funnyguilds.event.guild.GuildRenameEvent
 import net.dzikoysk.funnyguilds.guild.Guild
 import net.dzikoysk.funnyguilds.user.User
-import net.dzikoysk.funnyguilds.user.UserManager
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatCode
 import org.bukkit.Location
@@ -27,18 +29,13 @@ import org.bukkit.block.Block
 import org.bukkit.entity.Player
 import org.bukkit.event.Event
 import org.junit.jupiter.api.Test
-import org.mockito.ArgumentMatchers.anyString
-import org.mockito.Mockito.RETURNS_DEEP_STUBS
-import org.mockito.Mockito.mock
-import org.mockito.Mockito.mockStatic
-import org.mockito.Mockito.`when`
 import org.skriptlang.skript.Skript
 import org.skriptlang.skript.bukkit.lang.eventvalue.EventValueRegistry
 import org.skriptlang.skript.bukkit.registration.BukkitSyntaxInfos
 import org.skriptlang.skript.registration.SyntaxRegistry
 
 class RegistryTest {
-    private val plugin = mock(FunnyGuilds::class.java)
+    private val plugin = mockk<FunnyGuilds>()
     private val skript = Skript.of(RegistryTest::class.java, "Skript")
     private val registry = skript.syntaxRegistry()
     private val defaults = EventValueRegistry.empty(skript)
@@ -78,13 +75,11 @@ class RegistryTest {
             parser.setCurrentEvent("guild pre rename", GuildPreRenameEvent::class.java)
             val expression = info.instance()
             assertThat(expression.init(emptyArray(), 0, Kleenean.FALSE, match.toParseResult())).isTrue()
-            val pre = mock(GuildPreRenameEvent::class.java)
-            val post = mock(GuildRenameEvent::class.java)
-            `when`(pre.newName).thenReturn("Foxes")
-            `when`(post.newName).thenReturn("Owls")
+            val pre = mockk<GuildPreRenameEvent> { every { newName } returns "Foxes" }
+            val post = mockk<GuildRenameEvent> { every { newName } returns "Owls" }
             assertThat(expression.getSingle(pre)).isEqualTo("Foxes")
             assertThat(expression.getSingle(post)).isEqualTo("Owls")
-            assertThat(expression.getSingle(mock(GuildCreateEvent::class.java))).isNull()
+            assertThat(expression.getSingle(mockk<GuildCreateEvent>())).isNull()
         } finally {
             parser.deleteCurrentEvent()
         }
@@ -94,10 +89,9 @@ class RegistryTest {
     fun `condition inversion is per instance and respects the latest value`() {
         val pattern = "%guild/string% is banned"
         val info = registry.syntaxes(SyntaxRegistry.CONDITION).single { pattern in it.patterns() }
-        val guild = mock(Guild::class.java)
-        val event = mock(Event::class.java)
-        val source = mock(Expression::class.java)
-        `when`(source.getSingle(event)).thenReturn(guild)
+        val guild = mockk<Guild> { every { isBanned } returns false }
+        val event = mockk<Event>()
+        val source = mockk<Expression<Guild>> { every { getSingle(event) } returns guild }
         val inputs = arrayOf(source)
         val positive = info.instance()
         val negative = info.instance()
@@ -105,25 +99,20 @@ class RegistryTest {
         assertThat(negative.init(inputs, 1, Kleenean.FALSE, ParseResult(pattern, inputs))).isTrue()
         assertThat(positive.check(event)).isFalse()
         assertThat(negative.check(event)).isTrue()
-        `when`(guild.isBanned).thenReturn(true)
+        every { guild.isBanned } returns true
         assertThat(positive.check(event)).isTrue()
         assertThat(negative.check(event)).isFalse()
     }
 
     @Test
     fun `one points expression dispatches on the current value of an untyped variable`() {
-        val player = mock(OfflinePlayer::class.java)
-        val user = mock(User::class.java, RETURNS_DEEP_STUBS)
-        val guild = mock(Guild::class.java, RETURNS_DEEP_STUBS)
-        val users = mock(UserManager::class.java)
-        `when`(plugin.userManager).thenReturn(users)
-        `when`(users.findByPlayer(player)).thenReturn(Optional.of(user))
-        `when`(user.rank.points).thenReturn(500)
-        `when`(guild.rank.averagePoints).thenReturn(750)
+        val player = mockk<OfflinePlayer>()
+        val user = mockk<User> { every { rank.points } returns 500 }
+        val guild = mockk<Guild> { every { rank.averagePoints } returns 750 }
+        every { plugin.userManager.findByPlayer(player) } returns Optional.of(user)
 
-        val event = mock(Event::class.java)
-        val source = mock(Expression::class.java)
-        `when`(source.getSingle(event)).thenReturn(player, guild)
+        val event = mockk<Event>()
+        val source = mockk<Expression<Any>> { every { getSingle(event) } returns player andThen guild }
         val inputs = arrayOf(source)
         val pattern = "%offlineplayer/guild/string%['s] [(rank|ranking)] points [(amount|count)]"
         val expression = registry.syntaxes(SyntaxRegistry.EXPRESSION).single { pattern in it.patterns() }.instance()
@@ -148,11 +137,8 @@ class RegistryTest {
             "timespan" to Timespan::class.java,
         ).mapValues { (code, type) -> ClassInfo(type, code) }
         // PatternCompiler resolves type codes through Skript's global registry, which Bukkit normally populates.
-        mockStatic(Classes::class.java).use { classes ->
-            classes.`when`<ClassInfo<*>> { Classes.getClassInfo(anyString()) }.thenAnswer { invocation ->
-                val code = invocation.getArgument<String>(0)
-                checkNotNull(types[code]) { "Unknown Skript type code: $code" }
-            }
+        mockkStatic(Classes::class) {
+            every { Classes.getClassInfo(any<String>()) } answers { types.getValue(firstArg()) }
             val patterns = registry.elements().flatMap { it.patterns() }
             assertThat(patterns).isNotEmpty()
             patterns.forEach { pattern ->
@@ -165,8 +151,8 @@ class RegistryTest {
     fun `bare delete and exists leave variables to Skript even when the value is a guild`() {
         val pattern = "delete %guild/string%"
         val info = registry.syntaxes(SyntaxRegistry.EFFECT).single { pattern in it.patterns() }
-        val variable = mock(Variable::class.java)
-        `when`(variable.source).thenReturn(variable)
+        val variable = mockk<Variable<Guild>>()
+        every { variable.source } returns variable
         val inputs = arrayOf(variable)
         assertThat(info.instance().init(inputs, 0, Kleenean.FALSE, ParseResult(pattern, inputs))).isFalse()
         val exists = "%guild/string% [does] exist[s]"

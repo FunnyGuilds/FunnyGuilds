@@ -1,10 +1,11 @@
 package net.dzikoysk.funnyguilds.extension.skript
 
 import ch.njol.yggdrasil.Fields
+import io.mockk.every
+import io.mockk.mockk
 import java.io.StreamCorruptedException
 import java.util.ServiceLoader
 import net.dzikoysk.funnyguilds.FunnyGuilds
-import net.dzikoysk.funnyguilds.config.PluginConfiguration
 import net.dzikoysk.funnyguilds.config.sections.items.GuildItemSet
 import net.dzikoysk.funnyguilds.config.sections.items.ItemsConfiguration
 import net.dzikoysk.funnyguilds.data.DataModel
@@ -15,16 +16,10 @@ import net.dzikoysk.funnyguilds.guild.GuildManager
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
-import org.mockito.Mockito.mock
-import org.mockito.Mockito.`when`
 
 class ValuesTest {
-    private val plugin = mock(FunnyGuilds::class.java)
-    private val manager = GuildManager(mock(PluginConfiguration::class.java))
-
-    init {
-        `when`(plugin.guildManager).thenReturn(manager)
-    }
+    private val manager = GuildManager(mockk())
+    private val plugin = mockk<FunnyGuilds> { every { guildManager } returns manager }
 
     @Test
     fun `the module provides a single dynamically discoverable integration`() {
@@ -47,7 +42,7 @@ class ValuesTest {
     fun `a pre-event listener can invalidate a pending rename or retag`() {
         val guild = manager.addGuild(Guild("Foxes", "FOX"))
         manager.addGuild(Guild("Owls", "OWL"))
-        val model = mock(DataModel::class.java)
+        val model = mockk<DataModel>()
         assertThat(manager.renameGuild(model, guild, "Foxes", "owls")).isFalse()
         assertThat(manager.retagGuild(guild, "FOX", "owl")).isFalse()
         assertThat(manager.renameGuild(model, guild, "Foxes", "Cats")).isTrue()
@@ -85,14 +80,14 @@ class ValuesTest {
 
     @Test
     fun `permissioned creation set follows priority with a live fallback to the default`() {
-        val items = mock(ItemsConfiguration::class.java)
+        val items = mockk<ItemsConfiguration>()
         val default = GuildItemSet()
         val vip = GuildItemSet().apply { permission = "vip" }
         val premium = GuildItemSet().apply { permission = "premium" }
-        `when`(items.setsSortedByPriority).thenReturn(listOf(premium, vip, default))
+        every { items.setsSortedByPriority } returns listOf(premium, vip, default)
         assertThat(items.creationSet(false)).isSameAs(default)
         assertThat(items.creationSet(true)).isSameAs(premium)
-        `when`(items.setsSortedByPriority).thenReturn(listOf(default))
+        every { items.setsSortedByPriority } returns listOf(default)
         assertThat(items.creationSet(true)).isSameAs(default)
     }
 }

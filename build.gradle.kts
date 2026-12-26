@@ -81,10 +81,6 @@ subprojects {
         testImplementation("org.junit.jupiter:junit-jupiter-api:$junit")
         testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:$junit")
 
-        val mockito = "5.15.2"
-        testImplementation("org.mockito:mockito-core:$mockito")
-        testImplementation("org.mockito:mockito-junit-jupiter:$mockito")
-
         testImplementation(kotlin("test"))
         testImplementation("nl.jqno.equalsverifier:equalsverifier:3.14")
     }
@@ -140,6 +136,19 @@ subprojects {
     }
 }
 
+configure(listOf(project(":plugin"), project(":extensions:skript"))) {
+    dependencies {
+        testImplementation("io.mockk:mockk-jvm:1.14.13")
+    }
+}
+
+configure(listOf(project(":plugin"), project(":extensions:guild-panel"))) {
+    dependencies {
+        val mockito = "5.15.2"
+        testImplementation("org.mockito:mockito-core:$mockito")
+        testImplementation("org.mockito:mockito-junit-jupiter:$mockito")
+    }
+}
 
 project(":nms").subprojects {
     tasks.withType<Javadoc>().configureEach { 
